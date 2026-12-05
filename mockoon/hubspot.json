@@ -100,7 +100,7 @@
     {
       "uuid": "811c81ce-9f36-4f51-8a03-1db279d9a9b8",
       "type": "http",
-      "documentation": "Partial update: merges the properties sent into the company. The first call after startup (unless sent by the demo's simulated UI) answers 429 with Retry-After, to show the PBC's retry. While the global variable hubspotOutage is 'on', every write answers 502.",
+      "documentation": "Partial update: merges the properties sent into the company. The first call after startup (unless sent by the demo's simulated UI) answers 429 with Retry-After, to show the PBC's retry. Demo debugger switches (global variables): while hubspotOutage is 'on', every write answers 502; while hubspotRateLimit is 'on', every PBC write (not the simulated UI) answers 429 with Retry-After: 2.",
       "method": "patch",
       "endpoint": "crm/v3/objects/companies/:id",
       "responses": [
@@ -122,6 +122,53 @@
               "value": "on",
               "invert": false,
               "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "df4404c8-7a2d-4fe7-8836-812c9541b1f7",
+          "body": "{\"status\":\"error\",\"message\":\"You have reached your secondly limit.\",\"errorType\":\"RATE_LIMIT\",\"policyName\":\"SECONDLY\"}",
+          "latency": 0,
+          "statusCode": 429,
+          "label": "429 on every PBC write while the global variable hubspotRateLimit=on (demo debugger switch)",
+          "headers": [
+            {
+              "key": "Retry-After",
+              "value": "2"
+            },
+            {
+              "key": "X-HubSpot-RateLimit-Max",
+              "value": "100"
+            },
+            {
+              "key": "X-HubSpot-RateLimit-Remaining",
+              "value": "0"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "global_var",
+              "modifier": "hubspotRateLimit",
+              "value": "on",
+              "invert": false,
+              "operator": "equals"
+            },
+            {
+              "target": "header",
+              "modifier": "X-Simulated-UI",
+              "value": "",
+              "invert": false,
+              "operator": "null"
             }
           ],
           "rulesOperator": "AND",

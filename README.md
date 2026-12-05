@@ -18,14 +18,14 @@ Defaults are the PBC on `:8080`, Salesforce on `:3001` and HubSpot on `:3002`. I
 **Tests and local development** need Java 21 and Maven:
 
 ```bash
-mvn test                                                      # 78 tests, under a minute; Testcontainers starts Postgres
+mvn test                                                      # 103 tests, under a minute; Testcontainers starts Postgres
 docker compose up -d postgres mockoon-salesforce mockoon-hubspot && mvn spring-boot:run   # PBC outside Docker
 ```
 
 **Debugger** (`/debug`, same login). This is test tooling, not part of the PBC. It lets you:
 - play a sales rep changing an Opportunity stage in Salesforce, or a marketer editing a HubSpot company; each sends the vendor's change notification to the PBC, and the page shows what the PBC decided
 - redeliver the last notification, to see duplicates ignored
-- start or end a HubSpot outage (every write answers 502), then replay the dead letters it causes
+- switch HubSpot faults on and off: a **rate limit** (every PBC write answers 429 with `Retry-After: 2`; people editing in HubSpot are not limited) and an **outage** (every write answers 502); then replay the dead letters they cause
 - **Reset everything**: empty the PBC's tables and put both fake vendors back to their seed data
 
 It is switched off, together with the curl triggers below, by `CIL_DEMO_ENABLED=false`.
@@ -34,7 +34,7 @@ The same triggers work from curl. Each simulates a person editing a record in th
 
 ```bash
 B=localhost:8080; H='Content-Type: application/json'
-# 1. Closed-won. HubSpot's first write answers 429 + Retry-After: 2; the PBC retries, then the company becomes "customer"
+# 1. Closed-won. HubSpot's first write after start or reset answers 429 + Retry-After: 2; the PBC retries, then the company becomes "customer"
 curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"opportunityId":"006ACME00000001","stageName":"Closed Won"}'
 curl -s localhost:3002/crm/v3/objects/companies/1001          # lifecyclestage: customer, after about 2 s
 # 2. Duplicate delivery: no second write, no second event
@@ -47,7 +47,8 @@ curl -XPOST $B/internal/simulate/hubspot/company-edit -H "$H" -d '{"companyId":"
 curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"opportunityId":"006INITECH00001","stageName":"Closed Won"}'
 # 6. Unknown stage: maps to Unmapped, outcome taken from the flags, mapping gap audited
 curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"opportunityId":"006GLOBEX000001","stageName":"Verbal Commit","isClosed":false,"isWon":false}'
-# 7. Outage: HubSpot writes answer 502 until switched off; reset puts everything back
+# 7. Faults: HubSpot rate-limits the PBC (429 + Retry-After) or is down (502) until switched off; reset puts everything back
+curl -XPOST "$B/internal/demo/hubspot-rate-limit?on=true"
 curl -XPOST "$B/internal/demo/hubspot-outage?on=true"
 curl -XPOST $B/internal/demo/reset
 ```

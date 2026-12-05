@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.cil.IntegrationTestBase;
 import com.example.cil.ops.OpsService;
 import com.example.cil.store.AuditAction;
+import com.example.cil.store.AuditEntry;
 import com.example.cil.store.DeadLetter;
 import java.net.CookieManager;
 import java.net.URI;
@@ -145,7 +146,7 @@ class DebuggerTest extends IntegrationTestBase {
     void outageDeadLettersAndReplayFromTheDebugger() throws Exception {
         seedAcme();
         String page = submit("/debug/outage", Map.of("on", "true"));
-        assertThat(page).contains("outage on: writes answer 502", "End the outage");
+        assertThat(page).contains("on: every write answers 502", "End the outage");
 
         submit("/debug/salesforce", Map.of("opportunityId", "006ACME", "stageName", "Closed Won", "closedWon", "auto"));
         for (int i = 0; i < 10; i++) {
@@ -163,6 +164,41 @@ class DebuggerTest extends IntegrationTestBase {
         assertThat(page).contains("queued for delivery again");
         assertThat(HUBSPOT.company("101")).containsEntry("lifecyclestage", "customer");
         assertThat(ops.summary().openDeadLetters()).isZero();
+    }
+
+    @Test
+    void rateLimitSwitchMakesPbcWritesRetryUntilLifted() throws Exception {
+        seedAcme();
+        String page = submit("/debug/rate-limit", Map.of("on", "true"));
+        assertThat(page).contains("HubSpot rate limit on", "on: PBC writes answer 429", "Lift the rate limit");
+
+        submit("/debug/salesforce", Map.of("opportunityId", "006ACME", "stageName", "Closed Won", "closedWon", "auto"));
+        drain();
+        drain();
+        AuditEntry retry = audit.byAction(AuditAction.WRITE_RETRY_SCHEDULED, 5).getFirst();
+        assertThat(retry.direction()).isEqualTo("PBC → MARKETING");
+        assertThat(retry.detail().get("error").toString()).contains("429");
+        assertThat(retry.detail()).containsEntry("retryAfterHint", "PT2S");
+        assertThat(HUBSPOT.company("101")).containsEntry("lifecyclestage", "salesqualifiedlead");
+
+        // People editing in HubSpot are not rate limited, only the PBC's API client.
+        page = submit("/debug/hubspot", Map.of("companyId", "101", "property", "name", "value", "Acme Inc"));
+        assertThat(page).contains("name set to &quot;Acme Inc&quot;</strong>", "MARKETING → PBC   FIELD_CHANGE_REJECTED")
+                .doesNotContain("<div class=\"result failed\">");
+
+        submit("/debug/rate-limit", Map.of("on", "false"));
+        CLOCK.advance(Duration.ofSeconds(5));
+        drain();
+        assertThat(HUBSPOT.company("101")).containsEntry("lifecyclestage", "customer");
+        assertThat(actions()).containsSubsequence(AuditAction.WRITE_RETRY_SCHEDULED, AuditAction.WRITE_APPLIED);
+    }
+
+    @Test
+    void resetSwitchesTheFaultsOff() throws Exception {
+        submit("/debug/rate-limit", Map.of("on", "true"));
+        submit("/debug/outage", Map.of("on", "true"));
+        String page = submit("/debug/reset", Map.of());
+        assertThat(page).contains("Rate-limit the PBC", "Start an outage").doesNotContain("on: PBC writes answer 429");
     }
 
     @Test

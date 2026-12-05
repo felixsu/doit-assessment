@@ -2,6 +2,7 @@ package com.example.cil.simulate;
 
 import com.example.cil.simulate.DemoService.CompanyEdit;
 import com.example.cil.simulate.DemoService.Delivery;
+import com.example.cil.simulate.DemoService.HubSpotFault;
 import com.example.cil.simulate.DemoService.OpportunityStageChange;
 import java.util.List;
 import java.util.Map;
@@ -58,9 +59,17 @@ public class VendorSimulator {
         return ResponseEntity.status(ok ? 200 : 500).body(Map.of("ok", ok, "steps", steps));
     }
 
+    /** HubSpot down: every write answers 502. */
     @PostMapping("/demo/hubspot-outage")
     public Map<String, Object> outage(@RequestParam boolean on) {
-        demo.setHubSpotOutage(on);
+        demo.setHubSpotFault(HubSpotFault.OUTAGE, on);
         return Map.of("hubspotOutage", on);
+    }
+
+    /** HubSpot rate-limiting the PBC: every PBC write answers 429 with Retry-After: 2. */
+    @PostMapping("/demo/hubspot-rate-limit")
+    public Map<String, Object> rateLimit(@RequestParam boolean on) {
+        demo.setHubSpotFault(HubSpotFault.RATE_LIMIT, on);
+        return Map.of("hubspotRateLimit", on);
     }
 }

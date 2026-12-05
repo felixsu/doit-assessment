@@ -4,6 +4,7 @@ import com.example.cil.ops.OpsService;
 import com.example.cil.port.VendorException;
 import com.example.cil.simulate.DemoService.CompanyEdit;
 import com.example.cil.simulate.DemoService.Delivery;
+import com.example.cil.simulate.DemoService.HubSpotFault;
 import com.example.cil.simulate.DemoService.OpportunityStageChange;
 import com.example.cil.simulate.DemoService.ResetStep;
 import com.example.cil.store.AuditAction;
@@ -63,7 +64,8 @@ public class DebuggerController {
         model.addAttribute("page", "debug");
         model.addAttribute("opportunities", load(demo::listOpportunities, "fake Salesforce", warnings));
         model.addAttribute("companies", load(demo::listCompanies, "fake HubSpot", warnings));
-        model.addAttribute("outage", demo.hubSpotOutage().orElse(null));
+        model.addAttribute("outage", demo.hubSpotFault(HubSpotFault.OUTAGE).orElse(null));
+        model.addAttribute("rateLimit", demo.hubSpotFault(HubSpotFault.RATE_LIMIT).orElse(null));
         model.addAttribute("deadLetters", ops.deadLetters().stream().filter(d -> d.replayedAt() == null).toList());
         model.addAttribute("salesforceStages", SALESFORCE_STAGES);
         model.addAttribute("hubspotLifecycle", HUBSPOT_LIFECYCLE);
@@ -126,15 +128,28 @@ public class DebuggerController {
 
     @PostMapping("/debug/outage")
     public String outage(@RequestParam boolean on, RedirectAttributes flash) {
+        return switchFault(flash, HubSpotFault.OUTAGE, on, on ? "HubSpot outage on" : "HubSpot outage off",
+                on ? "Every write to the fake HubSpot now answers 502, the HubSpot trigger above included. The PBC "
+                        + "retries with backoff and dead-letters a write after 8 attempts (about two minutes)."
+                        : "Writes to the fake HubSpot succeed again. Pending retries go through on their next attempt.");
+    }
+
+    @PostMapping("/debug/rate-limit")
+    public String rateLimit(@RequestParam boolean on, RedirectAttributes flash) {
+        return switchFault(flash, HubSpotFault.RATE_LIMIT, on,
+                on ? "HubSpot rate limit on" : "HubSpot rate limit off",
+                on ? "Every PBC write to the fake HubSpot now answers 429 Too Many Requests with Retry-After: 2. "
+                        + "The PBC waits at least that long between attempts and dead-letters a write after 8 attempts. "
+                        + "Edits from the HubSpot trigger above are not limited."
+                        : "PBC writes to the fake HubSpot succeed again. Pending retries go through on their next attempt.");
+    }
+
+    private String switchFault(RedirectAttributes flash, HubSpotFault fault, boolean on, String title, String line) {
         try {
-            demo.setHubSpotOutage(on);
-            return done(flash, new Result(true, on ? "HubSpot outage on" : "HubSpot outage off",
-                    List.of(on ? "Every write to the fake HubSpot now answers 502. The PBC retries with backoff and "
-                            + "dead-letters a write after 8 attempts (about two minutes)."
-                            : "Writes to the fake HubSpot succeed again. Pending retries go through on their next attempt."),
-                    null, null));
+            demo.setHubSpotFault(fault, on);
+            return done(flash, new Result(true, title, List.of(line), null, null));
         } catch (VendorException e) {
-            return done(flash, new Result(false, "Could not switch the outage", List.of(e.getMessage()), null, null));
+            return done(flash, new Result(false, "Could not switch the fake HubSpot", List.of(e.getMessage()), null, null));
         }
     }
 

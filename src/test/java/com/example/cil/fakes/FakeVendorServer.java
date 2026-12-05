@@ -39,7 +39,10 @@ public abstract class FakeVendorServer implements AutoCloseable {
     public record Failure(String method, int status, Map<String, String> headers, String body, Duration delay) {
     }
 
-    protected record Response(int status, Object body) {
+    protected record Response(int status, Object body, Map<String, String> headers) {
+        protected Response(int status, Object body) {
+            this(status, body, Map.of());
+        }
     }
 
     protected FakeVendorServer() {
@@ -131,6 +134,7 @@ public abstract class FakeVendorServer implements AutoCloseable {
             }
             SIMULATED_UI.set(ex.getRequestHeaders().containsKey("X-Simulated-UI"));
             Response r = route(method, path, parseQuery(rawQuery), body);
+            r.headers().forEach((k, v) -> ex.getResponseHeaders().add(k, v));
             send(ex, r.status(), r.body() == null ? null
                     : r.body() instanceof String s ? s : json.writeValueAsString(r.body()));
         } catch (InterruptedException e) {

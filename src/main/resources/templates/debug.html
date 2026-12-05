@@ -79,21 +79,37 @@
     </section>
 
     <section class="card">
-      <h2>Faults: HubSpot outage</h2>
-      <p class="sub">Current state:
-        <span th:if="${outage == null}" class="tag muted">unknown</span>
-        <span th:if="${outage == true}" class="tag bad">outage on: writes answer 502</span>
-        <span th:if="${outage == false}" class="tag ok">off</span></p>
-      <form th:action="@{/debug/outage}" method="post" class="actions">
-        <input type="hidden" name="on" th:value="${outage != true}">
-        <button class="btn" type="submit" th:text="${outage == true} ? 'End the outage' : 'Start an outage'">Start an outage</button>
-      </form>
-      <p class="note">During an outage the PBC retries each write with backoff, visible as "retrying" on the Overview, and dead-letters it after 8 attempts (about two minutes). End the outage, then replay it below. The HubSpot trigger above fails too while the outage is on.</p>
+      <h2>Faults: HubSpot</h2>
+      <p class="sub">Make the fake HubSpot fail, to see the PBC retry, dead-letter and recover. Reset switches both off.</p>
+
+      <div class="fault">
+        <div><strong>Rate limit (429)</strong>
+          <span th:if="${rateLimit == null}" class="tag muted">unknown</span>
+          <span th:if="${rateLimit == true}" class="tag warn">on: PBC writes answer 429, Retry-After: 2</span>
+          <span th:if="${rateLimit == false}" class="tag ok">off</span></div>
+        <form th:action="@{/debug/rate-limit}" method="post">
+          <input type="hidden" name="on" th:value="${rateLimit != true}">
+          <button class="btn" type="submit" th:text="${rateLimit == true} ? 'Lift the rate limit' : 'Rate-limit the PBC'">Rate-limit the PBC</button>
+        </form>
+      </div>
+      <p class="note">HubSpot limits the PBC's API client, not people: the HubSpot trigger above still works. Each retry appears as <code>PBC → MARKETING WRITE_RETRY_SCHEDULED</code> with the 429 and its Retry-After in the record history. Lift it within about a minute and the write succeeds; leave it on and it is dead-lettered.</p>
+
+      <div class="fault">
+        <div><strong>Outage (502)</strong>
+          <span th:if="${outage == null}" class="tag muted">unknown</span>
+          <span th:if="${outage == true}" class="tag bad">on: every write answers 502</span>
+          <span th:if="${outage == false}" class="tag ok">off</span></div>
+        <form th:action="@{/debug/outage}" method="post">
+          <input type="hidden" name="on" th:value="${outage != true}">
+          <button class="btn" type="submit" th:text="${outage == true} ? 'End the outage' : 'Start an outage'">Start an outage</button>
+        </form>
+      </div>
+      <p class="note">HubSpot is down for everyone, so the HubSpot trigger above fails too. The PBC retries with backoff, visible as "retrying" on the Overview, and dead-letters a write after 8 attempts (about two minutes). End the outage, then replay it below.</p>
     </section>
 
     <section class="card">
       <h2>Reset everything</h2>
-      <p class="sub">Back to the seeded demo: empties every PBC table, restores both fake vendors' records, ends the outage and re-arms HubSpot's one-time 429.</p>
+      <p class="sub">Back to the seeded demo: empties every PBC table, restores both fake vendors' records, switches the faults off and re-arms HubSpot's one-time 429.</p>
       <form th:action="@{/debug/reset}" method="post" class="actions">
         <button class="btn danger" type="submit">Reset everything</button>
       </form>

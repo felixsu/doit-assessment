@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Demo and test tooling, not part of the PBC: plays the people who edit records in Salesforce and
- * HubSpot, plays the vendors' change notifications, injects a HubSpot outage, and resets everything to
+ * HubSpot, plays the vendors' change notifications, injects HubSpot faults (outage, rate limit), and resets everything to
  * the seeded state. Backs both the curl triggers ({@link VendorSimulator}) and the Debugger page
  * ({@link DebuggerController}). Off with {@code cil.demo.enabled=false}.
  */
@@ -42,7 +42,6 @@ public class DemoService {
     private static final String DEMO_SALES_REP = "005DEMOREP";
     private static final String DEMO_MARKETER = "userId:9001";
     private static final String SIMULATED_UI_HEADER = "X-Simulated-UI";
-    private static final String OUTAGE_VARIABLE = "hubspotOutage";
     /** Every PBC table. Kept in step with the Flyway migrations. */
     private static final String TRUNCATE_ALL = """
             truncate table dead_letter, ambiguous_match, audit_log, published_event, outbox, sync_state,
@@ -209,18 +208,31 @@ public class DemoService {
         return companies;
     }
 
-    /** While on, the fake HubSpot answers every write with 502 Bad Gateway. */
-    public void setHubSpotOutage(boolean on) {
+    /** Faults the fake HubSpot can be switched into. Each is a Mockoon global variable its routes check. */
+    public enum HubSpotFault {
+        /** Every write answers 502 Bad Gateway, the simulated UI's included: HubSpot is down. */
+        OUTAGE("hubspotOutage"),
+        /** Every PBC write answers 429 with Retry-After: 2. People editing in HubSpot are not limited. */
+        RATE_LIMIT("hubspotRateLimit");
+
+        private final String variable;
+
+        HubSpotFault(String variable) {
+            this.variable = variable;
+        }
+    }
+
+    public void setHubSpotFault(HubSpotFault fault, boolean on) {
         VendorHttp.run("hubspot admin", () -> hubspot.post().uri("/mockoon-admin/global-vars")
                 .header("Authorization", adminAuthorization)
-                .body(Map.of("key", OUTAGE_VARIABLE, "value", on ? "on" : "off"))
+                .body(Map.of("key", fault.variable, "value", on ? "on" : "off"))
                 .retrieve().toBodilessEntity());
     }
 
-    /** Whether the outage is on; empty when the fake cannot be asked. */
-    public Optional<Boolean> hubSpotOutage() {
+    /** Whether the fault is on; empty when the fake cannot be asked. */
+    public Optional<Boolean> hubSpotFault(HubSpotFault fault) {
         try {
-            JsonNode body = hubspot.get().uri("/mockoon-admin/global-vars/{key}", OUTAGE_VARIABLE)
+            JsonNode body = hubspot.get().uri("/mockoon-admin/global-vars/{key}", fault.variable)
                     .header("Authorization", adminAuthorization)
                     .retrieve()
                     .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
@@ -240,7 +252,7 @@ public class DemoService {
 
     /**
      * Back to the seeded demo: empties every PBC table, restores both fake vendors' data (which also
-     * ends the outage and re-arms HubSpot's one-time 429), and forgets the last deliveries.
+     * switches every HubSpot fault off and re-arms HubSpot's one-time 429), and forgets the last deliveries.
      * Each step runs even if an earlier one failed, and reports how it went.
      */
     public List<ResetStep> resetAll() {

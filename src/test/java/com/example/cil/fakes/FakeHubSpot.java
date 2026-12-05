@@ -21,8 +21,8 @@ public class FakeHubSpot extends FakeVendorServer {
             "salesqualifiedlead", "opportunity", "customer", "evangelist", "other");
 
     private final Map<String, Map<String, String>> companies = new ConcurrentHashMap<>();
-    /** Mockoon global variable {@code hubspotOutage}: while "on", every write answers 502. */
-    private volatile String outage;
+    /** Mockoon global variables the demo's fault switches set: {@code hubspotOutage}, {@code hubspotRateLimit}. */
+    private final Map<String, String> globals = new ConcurrentHashMap<>();
 
     /** HubSpot's burst limit response. HubSpot does not always send Retry-After, so it is optional. */
     public static Failure rateLimited(String method, Integer retryAfterSeconds) {
@@ -61,34 +61,37 @@ public class FakeHubSpot extends FakeVendorServer {
     @Override
     protected void clearState() {
         companies.clear();
-        outage = null;
+        globals.clear();
     }
 
     @Override
     protected void onPurge() {
-        outage = null;
+        globals.clear();
     }
 
     @Override
     protected Response route(String method, String path, Map<String, String> query, String body) {
         if (path.equals("/mockoon-admin/global-vars") && method.equals("POST")) {
             JsonNode v = json.readTree(body);
-            if ("hubspotOutage".equals(v.path("key").asString())) {
-                outage = v.path("value").asString();
-            }
+            globals.put(v.path("key").asString(), v.path("value").asString());
             return new Response(200, Map.of("message", "set"));
         }
-        if (path.equals("/mockoon-admin/global-vars/hubspotOutage") && method.equals("GET")) {
-            return outage == null ? new Response(404, Map.of("message", "Global variable not found"))
-                    : new Response(200, Map.of("key", "hubspotOutage", "value", outage));
+        if (path.startsWith("/mockoon-admin/global-vars/") && method.equals("GET")) {
+            String key = path.substring("/mockoon-admin/global-vars/".length());
+            return globals.containsKey(key) ? new Response(200, Map.of("key", key, "value", globals.get(key)))
+                    : new Response(404, Map.of("message", "Global variable not found"));
         }
         if (path.equals(COMPANIES) && method.equals("GET")) {
             List<Map<String, Object>> results = new ArrayList<>();
             companies.forEach((id, props) -> results.add(view(id, props)));
             return new Response(200, Map.of("results", results));
         }
-        if ("on".equals(outage) && method.equals("PATCH")) {
+        if ("on".equals(globals.get("hubspotOutage")) && method.equals("PATCH")) {
             return new Response(502, "{\"status\":\"error\",\"message\":\"Bad Gateway\"}");
+        }
+        if ("on".equals(globals.get("hubspotRateLimit")) && method.equals("PATCH") && !simulatedUi()) {
+            return new Response(429, "{\"status\":\"error\",\"message\":\"You have reached your secondly limit.\","
+                    + "\"errorType\":\"RATE_LIMIT\",\"policyName\":\"SECONDLY\"}", Map.of("Retry-After", "2"));
         }
         if (path.equals(COMPANIES + "/search") && method.equals("POST")) {
             JsonNode filter = json.readTree(body).path("filterGroups").path(0).path("filters").path(0);
