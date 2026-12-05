@@ -197,7 +197,7 @@ Each record has `extensions: { "<namespace>": { ... } }`, for example `extension
 
 **Promised:** at-least-once processing with idempotent effects; per-entity ordering, with stale changes dropped and audited; no silent drop (every change is applied, rejected with a reason, or dead-lettered with an alert); periodic reconciliation to catch missed notifications **[verify A4]**.
 
-**Not promised:** exactly-once, global ordering, real-time sync (target p95 under 5 minutes), or transactions across vendors.
+**Not promised:** exactly-once, global ordering, or transactions across vendors.
 
 **Mechanisms:**
 - **Inbox:** a vendor notification is stored in the inbox in one quick insert, then acknowledged (HTTP 200 for a webhook, replay position advanced for a change feed). A worker processes it in the background. The vendor's fast-response limit is never at risk **[verify]**, and a crash after the acknowledgement loses nothing.
@@ -238,8 +238,7 @@ Each record has `extensions: { "<namespace>": { ... } }`, for example `extension
 **What breaks first at 100× volume:**
 1. **Vendor API limits.** Use batch APIs, bulk export for reconciliation, and skip unchanged writes.
 2. **Reconciliation cost.** Move to incremental, modified-since windows.
-3. **Hot partitions.** A huge Organization serialises its Persons; partition Persons by their own id.
-4. **Ambiguous-match review.** Needs better rules or a probabilistic matcher behind the same resolve API.
+3. **Ambiguous-match review.** Needs better rules or a probabilistic matcher behind the same resolve API.
 
 ## 9. Key assumptions
 
