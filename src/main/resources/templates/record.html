@@ -49,14 +49,15 @@
     </table>
 
     <h2>Timeline</h2>
+    <p class="note" th:replace="~{fragments :: flow-legend}"></p>
     <table>
-      <thead><tr><th>#</th><th>When</th><th>Decision</th><th>System</th><th>Native id</th><th>Detail</th><th>Caused by</th></tr></thead>
+      <thead><tr><th>#</th><th>When</th><th>Direction</th><th>Decision</th><th>Native id</th><th>Detail</th><th>Caused by</th></tr></thead>
       <tbody>
         <tr th:each="a : ${r.history}">
           <td class="num" th:text="${a.id}"></td>
           <td th:text="${@fmt.time(a.at)}"></td>
+          <td><span class="dir" th:classappend="${'dir-' + a.flowKind()}" th:text="${a.direction()}"></span></td>
           <td><span class="tag" th:classappend="${@fmt.tone(a.action)}" th:text="${a.action}"></span></td>
-          <td th:text="${a.systemRole}"></td>
           <td class="mono" th:text="${a.nativeId}"></td>
           <td class="detail" th:text="${@fmt.json(a.detail)}"></td>
           <td class="mono note" th:text="${a.causationId}"></td>
@@ -64,7 +65,7 @@
       </tbody>
     </table>
 
-    <h2>Events published for this record</h2>
+    <h2>Events published for this record <span class="dir dir-published">PBC → CONSUMERS</span></h2>
     <table>
       <thead><tr><th>Version</th><th>Type</th><th>Event id</th><th>Data</th></tr></thead>
       <tbody>

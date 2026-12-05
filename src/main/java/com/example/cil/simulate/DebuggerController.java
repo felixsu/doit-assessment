@@ -175,10 +175,10 @@ public class DebuggerController {
         List<String> lines = audit.recent(50).stream()
                 .filter(a -> a.id() > auditId && a.action() != AuditAction.CHANGE_RECEIVED)
                 .sorted(Comparator.comparingLong(AuditEntry::id))
-                .map(a -> "PBC decided: " + a.action())
+                .map(a -> a.direction() + "   " + a.action())
                 .collect(Collectors.toCollection(ArrayList::new));
-        lines.add(lines.isEmpty() ? "The PBC recorded no decision." : "Writes to the other system go through the "
-                + "outbox in the background; watch the record history.");
+        lines.add(lines.isEmpty() ? "The PBC recorded no decision." : "Writes back to the vendors (PBC → …) run from the "
+                + "outbox in the background; the record history shows them.");
         return lines;
     }
 

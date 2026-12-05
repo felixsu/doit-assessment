@@ -39,6 +39,13 @@
     .note { color:var(--muted); font-size:12px; }
     a { color:var(--accent); }
     header nav a.debug-link { color:var(--warn); }
+    .dir { display:inline-block; padding:1px 7px; border-radius:4px; font:600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; white-space:nowrap; background:var(--bg); color:var(--muted); border:1px solid var(--line); }
+    .dir-in { background:#ddf4ff; color:#0550ae; border-color:#80ccff; }
+    .dir-out { background:#fbefff; color:#8250df; border-color:#d8b9ff; }
+    .dir-match { background:#fff8c5; color:#7d4e00; border-color:#e6cc5c; }
+    .dir-published { background:#dafbe1; color:#116329; border-color:#8ddb9e; }
+    .dir-operator { background:#ffebe9; color:#a40e26; border-color:#ffb8b0; }
+    .legend .dir { margin-right:4px; } .legend span.item { margin-right:14px; }
     .banner { border:1px solid var(--warn); background:#fff8c5; border-radius:8px; padding:10px 14px; margin:0 0 16px; }
     .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px; }
     .card { border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
@@ -71,5 +78,12 @@
     <form th:action="@{/logout}" method="post"><button type="submit">Sign out</button></form>
   </div>
 </header>
+<p th:fragment="flow-legend" class="note legend">Direction, by system role (SALES is Salesforce, MARKETING is HubSpot):
+  <span class="item"><span class="dir dir-in">SALES → PBC</span>a change coming in</span>
+  <span class="item"><span class="dir dir-out">PBC → MARKETING</span>the PBC writing</span>
+  <span class="item"><span class="dir dir-match">PBC ↔ MARKETING</span>matching a counterpart</span>
+  <span class="item"><span class="dir">PBC</span>derived by the PBC</span>
+  <span class="item"><span class="dir dir-published">PBC → CONSUMERS</span>event published</span>
+</p>
 </body>
 </html>

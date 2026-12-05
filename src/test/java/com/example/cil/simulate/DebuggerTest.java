@@ -91,11 +91,11 @@ class DebuggerTest extends IntegrationTestBase {
                 "closedWon", "auto"));
         drain();
 
-        assertThat(page).contains("Salesforce: 006ACME moved to", "PBC decided: LIFECYCLE_CHANGED", "/ops/records?q=acme.com");
+        assertThat(page).contains("Salesforce: 006ACME moved to", "SALES → PBC   DEAL_UPDATED", "PBC   LIFECYCLE_CHANGED", "/ops/records?q=acme.com");
         assertThat(HUBSPOT.company("101")).containsEntry("lifecyclestage", "customer");
 
         page = submit("/debug/salesforce/redeliver", Map.of());
-        assertThat(page).contains("PBC decided: DUPLICATE_IGNORED").doesNotContain("PBC decided: LIFECYCLE_CHANGED");
+        assertThat(page).contains("SALES → PBC   DUPLICATE_IGNORED").doesNotContain("LIFECYCLE_CHANGED");
     }
 
     @Test
@@ -117,7 +117,7 @@ class DebuggerTest extends IntegrationTestBase {
         String page = submit("/debug/hubspot", Map.of("companyId", "101", "property", "lifecyclestage", "value", "lead"));
         drain();
 
-        assertThat(page).contains("PBC decided: LIFECYCLE_CONFLICT");
+        assertThat(page).contains("MARKETING → PBC   LIFECYCLE_CONFLICT");
         assertThat(actions()).contains(AuditAction.LIFECYCLE_CONFLICT);
         assertThat(HUBSPOT.company("101")).containsEntry("lifecyclestage", "customer");
     }

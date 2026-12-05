@@ -103,14 +103,14 @@
 
   <h2>Dead letters waiting for replay</h2>
   <table>
-    <thead><tr><th>#</th><th>Created</th><th>Record</th><th>Target</th><th>Attempts</th><th>Error</th><th></th></tr></thead>
+    <thead><tr><th>#</th><th>Created</th><th>Record</th><th>Direction</th><th>Attempts</th><th>Error</th><th></th></tr></thead>
     <tbody>
       <tr th:if="${#lists.isEmpty(deadLetters)}"><td colspan="7" class="empty">None.</td></tr>
       <tr th:each="d : ${deadLetters}">
         <td class="num" th:text="${d.id}"></td>
         <td th:text="${@fmt.time(d.createdAt)}"></td>
         <td class="mono"><a th:href="@{/ops/records(q=${d.subjectId})}" th:text="${d.subjectId}"></a></td>
-        <td th:text="${d.targetRole}"></td>
+        <td><span class="dir dir-out" th:text="'PBC → ' + ${d.targetRole}"></span></td>
         <td class="num" th:text="${d.attempts}"></td>
         <td class="detail" th:text="${d.error}"></td>
         <td><form th:action="@{/debug/dead-letters/{id}/replay(id=${d.id})}" method="post"><button class="btn" type="submit">Replay</button></form></td>

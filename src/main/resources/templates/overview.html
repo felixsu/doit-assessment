@@ -58,15 +58,16 @@
   </table>
 
   <h2>Latest decisions</h2>
+  <p class="note" th:replace="~{fragments :: flow-legend}"></p>
   <table>
-    <thead><tr><th>When</th><th>Decision</th><th>Record</th><th>System</th><th>Detail</th></tr></thead>
+    <thead><tr><th>When</th><th>Direction</th><th>Decision</th><th>Record</th><th>Detail</th></tr></thead>
     <tbody>
       <tr th:if="${#lists.isEmpty(s.recentAudit)}"><td colspan="5" class="empty">Nothing recorded yet.</td></tr>
       <tr th:each="a : ${s.recentAudit}">
         <td th:text="${@fmt.time(a.at)}"></td>
+        <td><span class="dir" th:classappend="${'dir-' + a.flowKind()}" th:text="${a.direction()}"></span></td>
         <td><span class="tag" th:classappend="${@fmt.tone(a.action)}" th:text="${a.action}"></span></td>
         <td class="mono"><a th:if="${a.subjectId}" th:href="@{/ops/records(q=${a.subjectId})}" th:text="${a.subjectId}"></a></td>
-        <td th:text="${a.systemRole}"></td>
         <td class="detail" th:text="${@fmt.json(a.detail)}"></td>
       </tr>
     </tbody>
