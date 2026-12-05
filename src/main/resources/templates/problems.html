@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Problems')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+  <h1>Problems</h1>
+  <p class="sub">Things that need a person. This view is read-only: replay and match resolution are done by the engineering on-call through the ops API.</p>
+
+  <h2>Dead letters</h2>
+  <table>
+    <thead><tr><th>#</th><th>Created</th><th>Record</th><th>Target</th><th>Attempts</th><th>Error</th><th>Payload</th><th>Replayed</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(deadLetters)}"><td colspan="8" class="empty">No dead letters.</td></tr>
+      <tr th:each="d : ${deadLetters}">
+        <td class="num" th:text="${d.id}"></td>
+        <td th:text="${@fmt.time(d.createdAt)}"></td>
+        <td class="mono"><a th:href="@{/ops/records(q=${d.subjectId})}" th:text="${d.subjectId}"></a></td>
+        <td th:text="${d.targetRole}"></td>
+        <td class="num" th:text="${d.attempts}"></td>
+        <td class="detail" th:text="${d.error}"></td>
+        <td class="detail" th:text="${@fmt.json(d.payload)}"></td>
+        <td th:text="${d.replayedAt == null ? 'no' : @fmt.time(d.replayedAt)}"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Ambiguous matches</h2>
+  <table>
+    <thead><tr><th>#</th><th>Created</th><th>Record</th><th>Source</th><th>Looking in</th><th>Match key</th><th>Candidates</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(ambiguous)}"><td colspan="7" class="empty">No ambiguous matches.</td></tr>
+      <tr th:each="m : ${ambiguous}">
+        <td class="num" th:text="${m.id}"></td>
+        <td th:text="${@fmt.time(m.createdAt)}"></td>
+        <td class="mono"><a th:if="${m.subjectId}" th:href="@{/ops/records(q=${m.subjectId})}" th:text="${m.subjectId}"></a></td>
+        <td th:text="${m.sourceRole + ' ' + m.sourceId}"></td>
+        <td th:text="${m.targetRole}"></td>
+        <td class="mono" th:text="${m.matchKey}"></td>
+        <td class="mono" th:text="${#strings.listJoin(m.candidateIds, ', ')}"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Rejected and overridden edits</h2>
+  <table>
+    <thead><tr><th>When</th><th>Decision</th><th>Record</th><th>System</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(rejected)}"><td colspan="5" class="empty">None.</td></tr>
+      <tr th:each="a : ${rejected}">
+        <td th:text="${@fmt.time(a.at)}"></td>
+        <td><span class="tag" th:classappend="${@fmt.tone(a.action)}" th:text="${a.action}"></span></td>
+        <td class="mono"><a th:href="@{/ops/records(q=${a.subjectId})}" th:text="${a.subjectId}"></a></td>
+        <td th:text="${a.systemRole}"></td>
+        <td class="detail" th:text="${@fmt.json(a.detail)}"></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

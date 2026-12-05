@@ -1,0 +1,33 @@
+# Local dependencies for the demo: the PBC's database and fake vendor APIs.
+# Run the PBC itself with `mvn spring-boot:run` (see README).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cil
+      POSTGRES_USER: cil
+      POSTGRES_PASSWORD: cil
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cil -d cil"]
+      interval: 2s
+      retries: 20
+
+  # Fake Salesforce REST API (Accounts, Opportunities). Seed data and routes: mockoon/salesforce.json
+  mockoon-salesforce:
+    image: mockoon/cli:9.11.0
+    command: ["--data", "/data/salesforce.json", "--port", "3001"]
+    volumes:
+      - ./mockoon:/data:ro
+    ports:
+      - "3001:3001"
+
+  # Fake HubSpot CRM v3 companies API. The first PBC write after startup answers 429 + Retry-After.
+  mockoon-hubspot:
+    image: mockoon/cli:9.11.0
+    command: ["--data", "/data/hubspot.json", "--port", "3002"]
+    volumes:
+      - ./mockoon:/data:ro
+    ports:
+      - "3002:3002"

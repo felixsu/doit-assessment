@@ -1,0 +1,9 @@
+# Field ownership (DESIGN.md section 2). Changing an owner is a reviewed config change, not code.
+# Rules: SALES | MARKETING | SALES_AFTER_HANDOVER (marketing until the organization exists in the
+# sales system, then sales for good) | PBC (derived; any vendor edit is only a request).
+cil:
+  ownership:
+    organization:
+      displayName: SALES_AFTER_HANDOVER
+      industry: SALES_AFTER_HANDOVER
+      lifecycleStage: PBC

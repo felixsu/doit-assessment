@@ -1,0 +1,261 @@
+{
+  "uuid": "31ed4189-2694-48fa-aa17-b52e557b810e",
+  "lastMigration": 33,
+  "name": "HubSpot (fake)",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 3002,
+  "hostname": "",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "fdf6eb23-6b17-4961-be20-ce7df4299a50",
+      "type": "http",
+      "documentation": "Read one company (CRM v3).",
+      "method": "get",
+      "endpoint": "crm/v3/objects/companies/:id",
+      "responses": [
+        {
+          "uuid": "c69d5d54-307b-48d2-9cce-044c65a936eb",
+          "body": "{\"status\":\"error\",\"message\":\"Object not found.\",\"category\":\"OBJECT_NOT_FOUND\"}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Not found",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "templating",
+              "modifier": "{{#if (dataRaw 'companies' (urlParam 'id'))}}yes{{/if}}",
+              "value": "yes",
+              "invert": true,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "eefcf11d-2792-4a55-aceb-ddf89bc28422",
+          "body": "{{{stringify (dataRaw 'companies' (urlParam 'id'))}}}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Company",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "811c81ce-9f36-4f51-8a03-1db279d9a9b8",
+      "type": "http",
+      "documentation": "Partial update: merges the properties sent into the company. The first call after startup (unless sent by the demo's simulated UI) answers 429 with Retry-After, to show the PBC's retry.",
+      "method": "patch",
+      "endpoint": "crm/v3/objects/companies/:id",
+      "responses": [
+        {
+          "uuid": "030218b3-0894-4b00-b365-38319f82e53a",
+          "body": "{\"status\":\"error\",\"message\":\"You have reached your secondly limit.\",\"errorType\":\"RATE_LIMIT\",\"policyName\":\"SECONDLY\"}",
+          "latency": 0,
+          "statusCode": 429,
+          "label": "429 on the first PBC write after startup",
+          "headers": [
+            {
+              "key": "Retry-After",
+              "value": "2"
+            },
+            {
+              "key": "X-HubSpot-RateLimit-Max",
+              "value": "100"
+            },
+            {
+              "key": "X-HubSpot-RateLimit-Remaining",
+              "value": "0"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "request_number",
+              "modifier": "",
+              "value": "1",
+              "invert": false,
+              "operator": "equals"
+            },
+            {
+              "target": "header",
+              "modifier": "X-Simulated-UI",
+              "value": "",
+              "invert": false,
+              "operator": "null"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "5b6980f8-1e54-49a4-a4a4-807b5f60b25e",
+          "body": "{\"status\":\"error\",\"message\":\"Object not found.\",\"category\":\"OBJECT_NOT_FOUND\"}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Not found",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "templating",
+              "modifier": "{{#if (dataRaw 'companies' (urlParam 'id'))}}yes{{/if}}",
+              "value": "yes",
+              "invert": true,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "af287f4d-cbc9-4cd9-99af-0279090c3992",
+          "body": "{{setData 'merge' 'companies' (concat (urlParam 'id') '.properties') (bodyRaw 'properties')}}{{{stringify (dataRaw 'companies' (urlParam 'id'))}}}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Partial update of properties",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "7947110f-ae72-4784-b016-6190dbe034a8",
+      "type": "http",
+      "documentation": "Search companies by an EQ filter on domain.",
+      "method": "post",
+      "endpoint": "crm/v3/objects/companies/search",
+      "responses": [
+        {
+          "uuid": "68b0fb93-4625-4a43-a64b-e65250ccc808",
+          "body": "{{setVar 'matches' (jmesPath (dataRaw 'companies') (concat \"values(@)[?properties.domain=='\" (body 'filterGroups.0.filters.0.value') \"']\"))}}{\"total\": {{len @matches}}, \"results\": {{{stringify @matches}}} }",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Search by domain",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    }
+  ],
+  "rootChildren": [
+    {
+      "type": "route",
+      "uuid": "fdf6eb23-6b17-4961-be20-ce7df4299a50"
+    },
+    {
+      "type": "route",
+      "uuid": "811c81ce-9f36-4f51-8a03-1db279d9a9b8"
+    },
+    {
+      "type": "route",
+      "uuid": "7947110f-ae72-4784-b016-6190dbe034a8"
+    }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    {
+      "key": "Content-Type",
+      "value": "application/json"
+    }
+  ],
+  "proxyReqHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "proxyResHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "data": [
+    {
+      "uuid": "4b023047-9bfd-4ec5-9fc6-2864af6c4eb4",
+      "id": "companies",
+      "name": "Companies",
+      "documentation": "Seeded HubSpot companies keyed by id",
+      "value": "{\n  \"1001\": {\n    \"id\": \"1001\",\n    \"properties\": {\n      \"name\": \"Acme\",\n      \"domain\": \"acme.com\",\n      \"industry\": \"COMPUTER_SOFTWARE\",\n      \"lifecyclestage\": \"salesqualifiedlead\"\n    },\n    \"updatedAt\": \"2026-12-01T10:00:00Z\"\n  },\n  \"1002\": {\n    \"id\": \"1002\",\n    \"properties\": {\n      \"name\": \"Globex Corporation\",\n      \"domain\": \"globex.com\",\n      \"industry\": \"BANKING\",\n      \"lifecyclestage\": \"marketingqualifiedlead\"\n    },\n    \"updatedAt\": \"2026-12-01T10:00:00Z\"\n  },\n  \"2001\": {\n    \"id\": \"2001\",\n    \"properties\": {\n      \"name\": \"Initech\",\n      \"domain\": \"initech.com\",\n      \"industry\": null,\n      \"lifecyclestage\": \"lead\"\n    },\n    \"updatedAt\": \"2026-12-01T10:00:00Z\"\n  },\n  \"2002\": {\n    \"id\": \"2002\",\n    \"properties\": {\n      \"name\": \"Initech Holdings\",\n      \"domain\": \"initech.com\",\n      \"industry\": null,\n      \"lifecyclestage\": \"subscriber\"\n    },\n    \"updatedAt\": \"2026-12-01T10:00:00Z\"\n  }\n}"
+    }
+  ],
+  "callbacks": []
+}

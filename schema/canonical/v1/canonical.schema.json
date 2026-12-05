@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.com/cil/canonical/v1/canonical.schema.json",
+  "title": "Customer Identity & Lifecycle canonical model",
+  "description": "Schema v1.0. Vendor-neutral: no Salesforce or HubSpot names, IDs or enum values. Enums are open for consumers (treat unknown values as unknown); this file lists the values v1 emits.",
+  "$defs": {
+    "OrganizationId": { "type": "string", "pattern": "^urn:cil:org:[0-9a-f-]{36}$" },
+    "PersonId": { "type": "string", "pattern": "^urn:cil:person:[0-9a-f-]{36}$" },
+    "DealId": { "type": "string", "pattern": "^urn:cil:deal:[0-9a-f-]{36}$" },
+    "LifecycleStage": {
+      "description": "Derived by the PBC, so it has no Unmapped value.",
+      "enum": ["Prospect", "MarketingQualified", "SalesQualified", "Opportunity", "Customer", "FormerCustomer", "Disqualified"]
+    },
+    "DealStage": {
+      "enum": ["Discovery", "Qualification", "Proposal", "Negotiation", "ClosedWon", "ClosedLost", "Unmapped"]
+    },
+    "DealOutcome": { "enum": ["Open", "Won", "Lost"] },
+    "Industry": {
+      "description": "Starter list owned by RevOps.",
+      "enum": ["Technology", "FinancialServices", "Healthcare", "Manufacturing", "Retail", "Education", "PublicSector", "ProfessionalServices", "Unmapped"]
+    },
+    "ConsentStatus": { "enum": ["Granted", "Denied", "Unknown"] },
+    "Extensions": {
+      "description": "Vendor-specific data with no canonical meaning, keyed by source namespace (for example crm.salesforce). Unversioned, read-only for consumers.",
+      "type": "object",
+      "additionalProperties": { "type": "object" }
+    },
+    "Organization": {
+      "type": "object",
+      "required": ["id", "displayName", "lifecycleStage", "hasPurchased", "version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/OrganizationId" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "primaryDomain": { "type": ["string", "null"], "pattern": "^[a-z0-9.-]+$" },
+        "industry": { "anyOf": [{ "$ref": "#/$defs/Industry" }, { "type": "null" }] },
+        "lifecycleStage": { "$ref": "#/$defs/LifecycleStage" },
+        "hasPurchased": { "type": "boolean" },
+        "extensions": { "$ref": "#/$defs/Extensions" },
+        "version": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "Person": {
+      "type": "object",
+      "required": ["id", "email", "lifecycleStage", "version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/PersonId" },
+        "email": { "type": "string", "pattern": "^[^A-Z\\s]+@[^A-Z\\s]+$" },
+        "givenName": { "type": ["string", "null"] },
+        "familyName": { "type": ["string", "null"] },
+        "organizationId": { "anyOf": [{ "$ref": "#/$defs/OrganizationId" }, { "type": "null" }] },
+        "lifecycleStage": { "$ref": "#/$defs/LifecycleStage" },
+        "consent": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": ["marketingEmail"],
+              "properties": {
+                "marketingEmail": { "$ref": "#/$defs/ConsentStatus" },
+                "updatedAt": { "type": ["string", "null"], "format": "date-time" }
+              },
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "extensions": { "$ref": "#/$defs/Extensions" },
+        "version": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "Deal": {
+      "type": "object",
+      "required": ["id", "organizationId", "stage", "outcome"],
+      "properties": {
+        "id": { "$ref": "#/$defs/DealId" },
+        "organizationId": { "$ref": "#/$defs/OrganizationId" },
+        "stage": { "$ref": "#/$defs/DealStage" },
+        "outcome": { "$ref": "#/$defs/DealOutcome" },
+        "extensions": { "$ref": "#/$defs/Extensions" }
+      },
+      "additionalProperties": false
+    },
+    "EventEnvelope": {
+      "description": "Envelope of every published event. At-least-once, ordered per subjectId.",
+      "type": "object",
+      "required": ["eventId", "type", "schemaVersion", "subjectId", "subjectVersion", "occurredAt", "data"],
+      "properties": {
+        "eventId": { "type": "string", "format": "uuid" },
+        "type": { "enum": ["OrganizationLifecycleChanged", "PersonLifecycleChanged", "DealWon", "DealLost", "PersonIdentified", "OrganizationsMerged", "PersonsMerged"] },
+        "schemaVersion": { "type": "string" },
+        "subjectId": { "type": "string", "pattern": "^urn:cil:" },
+        "subjectVersion": { "type": "integer" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "causationId": { "type": ["string", "null"] },
+        "data": { "type": "object" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

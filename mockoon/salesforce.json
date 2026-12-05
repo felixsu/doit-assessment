@@ -1,0 +1,291 @@
+{
+  "uuid": "acdeae7e-b34a-41e1-bbb3-5ab4668e1702",
+  "lastMigration": 33,
+  "name": "Salesforce (fake)",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 3001,
+  "hostname": "",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "65d38cba-3789-4cfa-9008-16af4cea2a9b",
+      "type": "http",
+      "documentation": "Read one Account (Salesforce REST sObject API).",
+      "method": "get",
+      "endpoint": "services/data/v60.0/sobjects/Account/:id",
+      "responses": [
+        {
+          "uuid": "af37489b-1986-434d-bfa1-48b2506dd08c",
+          "body": "[{\"errorCode\":\"NOT_FOUND\",\"message\":\"The requested resource does not exist\"}]",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Not found",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "templating",
+              "modifier": "{{#if (dataRaw 'accounts' (urlParam 'id'))}}yes{{/if}}",
+              "value": "yes",
+              "invert": true,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "099039af-fb69-4834-bd01-00a06d2af3a0",
+          "body": "{{{stringify (dataRaw 'accounts' (urlParam 'id'))}}}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Record",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "cf5ca100-8429-4051-be1a-61964d2fd7dd",
+      "type": "http",
+      "documentation": "Read one Opportunity (Salesforce REST sObject API).",
+      "method": "get",
+      "endpoint": "services/data/v60.0/sobjects/Opportunity/:id",
+      "responses": [
+        {
+          "uuid": "28268d34-fb4d-423c-b2ad-7a6c69510ae6",
+          "body": "[{\"errorCode\":\"NOT_FOUND\",\"message\":\"The requested resource does not exist\"}]",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Not found",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "templating",
+              "modifier": "{{#if (dataRaw 'opportunities' (urlParam 'id'))}}yes{{/if}}",
+              "value": "yes",
+              "invert": true,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "63470998-05c8-4c2d-937f-b5f72bbac230",
+          "body": "{{{stringify (dataRaw 'opportunities' (urlParam 'id'))}}}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Record",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a590e86b-1d9d-4086-b58b-3a2fcda6e0e6",
+      "type": "http",
+      "documentation": "Partial update of a Account: only the fields sent change (assumption A2).",
+      "method": "patch",
+      "endpoint": "services/data/v60.0/sobjects/Account/:id",
+      "responses": [
+        {
+          "uuid": "79b945d5-6ef6-4d10-92b8-4a2bd449fb57",
+          "body": "{{setData 'merge' 'accounts' (urlParam 'id') (bodyRaw)}}",
+          "latency": 0,
+          "statusCode": 204,
+          "label": "Partial update",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "07e20521-79f5-4676-b785-72be70f9c779",
+      "type": "http",
+      "documentation": "Partial update of a Opportunity: only the fields sent change (assumption A2).",
+      "method": "patch",
+      "endpoint": "services/data/v60.0/sobjects/Opportunity/:id",
+      "responses": [
+        {
+          "uuid": "46f4760a-8d34-475d-971c-8d4b949d2814",
+          "body": "{{setData 'merge' 'opportunities' (urlParam 'id') (bodyRaw)}}",
+          "latency": 0,
+          "statusCode": 204,
+          "label": "Partial update",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "ba8c2988-08d3-4b5e-a5fe-14c53be0ddd2",
+      "type": "http",
+      "documentation": "SOQL query. Not used by the closed-won slice; returns no records.",
+      "method": "get",
+      "endpoint": "services/data/v60.0/query",
+      "responses": [
+        {
+          "uuid": "6dfa5c2d-c36c-42d2-9bab-b75b1785450b",
+          "body": "{\"totalSize\":0,\"done\":true,\"records\":[]}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    }
+  ],
+  "rootChildren": [
+    {
+      "type": "route",
+      "uuid": "65d38cba-3789-4cfa-9008-16af4cea2a9b"
+    },
+    {
+      "type": "route",
+      "uuid": "cf5ca100-8429-4051-be1a-61964d2fd7dd"
+    },
+    {
+      "type": "route",
+      "uuid": "a590e86b-1d9d-4086-b58b-3a2fcda6e0e6"
+    },
+    {
+      "type": "route",
+      "uuid": "07e20521-79f5-4676-b785-72be70f9c779"
+    },
+    {
+      "type": "route",
+      "uuid": "ba8c2988-08d3-4b5e-a5fe-14c53be0ddd2"
+    }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    {
+      "key": "Content-Type",
+      "value": "application/json"
+    }
+  ],
+  "proxyReqHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "proxyResHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "data": [
+    {
+      "uuid": "2a4ce503-e555-410e-b66d-673408a9f71e",
+      "id": "accounts",
+      "name": "Accounts",
+      "documentation": "Seeded Salesforce Accounts keyed by Id",
+      "value": "{\n  \"001ACME00000001\": {\n    \"attributes\": {\n      \"type\": \"Account\"\n    },\n    \"Id\": \"001ACME00000001\",\n    \"Name\": \"Acme Corp\",\n    \"Website\": \"https://www.acme.com/about\",\n    \"Industry\": \"Technology\",\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  },\n  \"001GLOBEX000001\": {\n    \"attributes\": {\n      \"type\": \"Account\"\n    },\n    \"Id\": \"001GLOBEX000001\",\n    \"Name\": \"Globex\",\n    \"Website\": \"globex.com\",\n    \"Industry\": \"Banking\",\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  },\n  \"001INITECH00001\": {\n    \"attributes\": {\n      \"type\": \"Account\"\n    },\n    \"Id\": \"001INITECH00001\",\n    \"Name\": \"Initech\",\n    \"Website\": \"http://initech.com\",\n    \"Industry\": \"Consulting\",\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  },\n  \"001UMBRELLA0001\": {\n    \"attributes\": {\n      \"type\": \"Account\"\n    },\n    \"Id\": \"001UMBRELLA0001\",\n    \"Name\": \"Umbrella\",\n    \"Website\": \"umbrella.example\",\n    \"Industry\": \"Biotechnology\",\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  }\n}"
+    },
+    {
+      "uuid": "72124f7f-5bd2-4442-80cc-d1e53596ad90",
+      "id": "opportunities",
+      "name": "Opportunities",
+      "documentation": "Seeded Salesforce Opportunities keyed by Id",
+      "value": "{\n  \"006ACME00000001\": {\n    \"attributes\": {\n      \"type\": \"Opportunity\"\n    },\n    \"Id\": \"006ACME00000001\",\n    \"Name\": \"001ACME00000001 renewal\",\n    \"AccountId\": \"001ACME00000001\",\n    \"StageName\": \"Negotiation/Review\",\n    \"IsClosed\": false,\n    \"IsWon\": false,\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  },\n  \"006GLOBEX000001\": {\n    \"attributes\": {\n      \"type\": \"Opportunity\"\n    },\n    \"Id\": \"006GLOBEX000001\",\n    \"Name\": \"001GLOBEX000001 renewal\",\n    \"AccountId\": \"001GLOBEX000001\",\n    \"StageName\": \"Proposal/Price Quote\",\n    \"IsClosed\": false,\n    \"IsWon\": false,\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  },\n  \"006INITECH00001\": {\n    \"attributes\": {\n      \"type\": \"Opportunity\"\n    },\n    \"Id\": \"006INITECH00001\",\n    \"Name\": \"001INITECH00001 renewal\",\n    \"AccountId\": \"001INITECH00001\",\n    \"StageName\": \"Negotiation/Review\",\n    \"IsClosed\": false,\n    \"IsWon\": false,\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  },\n  \"006UMBRELLA0001\": {\n    \"attributes\": {\n      \"type\": \"Opportunity\"\n    },\n    \"Id\": \"006UMBRELLA0001\",\n    \"Name\": \"001UMBRELLA0001 renewal\",\n    \"AccountId\": \"001UMBRELLA0001\",\n    \"StageName\": \"Prospecting\",\n    \"IsClosed\": false,\n    \"IsWon\": false,\n    \"SystemModstamp\": \"2026-12-01T10:00:00.000+0000\"\n  }\n}"
+    }
+  ],
+  "callbacks": []
+}

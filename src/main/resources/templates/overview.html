@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Overview')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+  <h1>Overview</h1>
+  <p class="sub">Is the sync healthy right now? Counts cover the last 24 hours unless stated.</p>
+
+  <div class="tiles">
+    <div class="tile" th:classappend="${s.openDeadLetters > 0} ? 'bad'">
+      <div class="n" th:text="${s.openDeadLetters}">0</div><div class="l">Open dead letters</div></div>
+    <div class="tile" th:classappend="${s.openAmbiguousMatches > 0} ? 'bad'">
+      <div class="n" th:text="${s.openAmbiguousMatches}">0</div><div class="l">Ambiguous matches awaiting review</div></div>
+    <div class="tile" th:classappend="${s.retrying > 0} ? 'warn'">
+      <div class="n" th:text="${s.retrying}">0</div><div class="l">Writes waiting to retry (now)</div></div>
+    <div class="tile">
+      <div class="n" th:text="${s.outbox['PENDING'] ?: 0}">0</div><div class="l">Outbox pending (now)</div></div>
+    <div class="tile" th:classappend="${(s.last24h['WRITE_RETRY_SCHEDULED'] ?: 0) > 0} ? 'warn'">
+      <div class="n" th:text="${s.last24h['WRITE_RETRY_SCHEDULED'] ?: 0}">0</div><div class="l">Vendor failures retried (429, 5xx, timeout)</div></div>
+    <div class="tile" th:classappend="${((s.last24h['FIELD_CHANGE_REJECTED'] ?: 0) + (s.last24h['LIFECYCLE_CONFLICT'] ?: 0)) > 0} ? 'warn'">
+      <div class="n" th:text="${(s.last24h['FIELD_CHANGE_REJECTED'] ?: 0) + (s.last24h['LIFECYCLE_CONFLICT'] ?: 0)}">0</div><div class="l">Edits rejected or overridden</div></div>
+    <div class="tile">
+      <div class="n" th:text="${s.last24h['DUPLICATE_IGNORED'] ?: 0}">0</div><div class="l">Duplicate deliveries ignored</div></div>
+    <div class="tile" th:classappend="${(s.last24h['MAPPING_GAP'] ?: 0) > 0} ? 'warn'">
+      <div class="n" th:text="${s.last24h['MAPPING_GAP'] ?: 0}">0</div><div class="l">Mapping gaps (unknown vendor values)</div></div>
+  </div>
+
+  <h2>Organizations</h2>
+  <table>
+    <thead><tr><th>Name</th><th>Domain</th><th>Lifecycle stage</th><th>Industry</th><th>Version</th><th>Canonical id</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(s.organizations)}"><td colspan="6" class="empty">No organizations yet. Trigger a Salesforce change to start.</td></tr>
+      <tr th:each="o : ${s.organizations}">
+        <td><a th:href="@{/ops/records(q=${o.id.value})}" th:text="${o.displayName}">Acme</a></td>
+        <td th:text="${o.primaryDomain}">acme.com</td>
+        <td th:text="${o.lifecycleStage}">Customer</td>
+        <td th:text="${o.industry}">Technology</td>
+        <td class="num" th:text="${o.version}">3</td>
+        <td class="mono" th:text="${o.id.value}">urn</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Recent published events</h2>
+  <table>
+    <thead><tr><th>Published</th><th>Type</th><th>Subject</th><th>Version</th><th>Data</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(s.recentEvents)}"><td colspan="5" class="empty">None yet.</td></tr>
+      <tr th:each="e : ${s.recentEvents}">
+        <td th:text="${@fmt.time(e.publishedAt)}"></td>
+        <td th:text="${e.type}"></td>
+        <td class="mono"><a th:href="@{/ops/records(q=${e.subjectId})}" th:text="${e.subjectId}"></a></td>
+        <td class="num" th:text="${e.subjectVersion}"></td>
+        <td class="detail" th:text="${@fmt.json(e.envelope['data'])}"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Latest decisions</h2>
+  <table>
+    <thead><tr><th>When</th><th>Decision</th><th>Record</th><th>System</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(s.recentAudit)}"><td colspan="5" class="empty">Nothing recorded yet.</td></tr>
+      <tr th:each="a : ${s.recentAudit}">
+        <td th:text="${@fmt.time(a.at)}"></td>
+        <td><span class="tag" th:classappend="${@fmt.tone(a.action)}" th:text="${a.action}"></span></td>
+        <td class="mono"><a th:if="${a.subjectId}" th:href="@{/ops/records(q=${a.subjectId})}" th:text="${a.subjectId}"></a></td>
+        <td th:text="${a.systemRole}"></td>
+        <td class="detail" th:text="${@fmt.json(a.detail)}"></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

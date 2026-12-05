@@ -106,6 +106,7 @@ All identifiers are PBC-issued (`urn:cil:org:<uuid>`). Vendor IDs never appear i
 | `organizationId` | OrganizationId | Yes | The organization the deal is with. | |
 | `stage` | DealStage | Yes | Business-level stage of the deal. | Mapped from each company's pipeline. |
 | `outcome` | enum `Open \| Won \| Lost` | Yes | Whether the deal is still open, won, or lost. | Drives lifecycle derivation. |
+| `extensions` | map&lt;namespace, object&gt; | No | Vendor-specific data, for example the raw value of an `Unmapped` stage. | See 3.5. |
 
 **Enumerations:**
 - `LifecycleStage`: `Prospect`, `MarketingQualified`, `SalesQualified`, `Opportunity`, `Customer`, `FormerCustomer`, `Disqualified`. Ordered for "forward only" except the last two. `FormerCustomer` is never set automatically in v1, because contract end is not visible. An operator sets it, or later the billing adapter does.
@@ -170,9 +171,10 @@ Each record has `extensions: { "<source-namespace>": { ... } }`, for example `ex
 | `GET /v1/persons?email=`, `GET /v1/organizations?domain=` | Look up by business keys. |
 | `POST /v1/identity/resolve` | "Do we already know this person or org?" Returns a match, no match, or **ambiguous** with candidates. |
 | `POST /v1/persons` | Register a new prospect (for example a product sign-up). The PBC decides which system it lands in. |
-| `GET /v1/ops/records/{id}/history` | Operator view: every inbound change, decision, and outbound write for a record. |
+| `GET /v1/ops/records/{id or domain}/history` | Operator view: every inbound change, decision, and outbound write for a record. |
+| `GET /v1/ops/summary` | Operator view: outbox, retries, dead letters, ambiguous matches, decision counts. |
 
-**Operator web app:** a small, read-mostly web app for the department PICs, built only on the same canonical APIs plus the `/ops` endpoints, never on the vendors. It lets them look up a record's history ("why is this Contact different in HubSpot?"), review and replay dead letters, resolve ambiguous matches, and see rejected changes and suggestions. The brief puts UI out of scope, so this is a deliberate, minimal addition, justified by A9.
+**Operator dashboard:** a small **read-only** monitoring web app for the department PICs, built only on the `/ops` read endpoints, never on the vendors. It lets them look up a record's history ("why is this Contact different in HubSpot?") and see dead letters, ambiguous matches and rejected changes. v1 has a single read-only guest account. Actions that change state (replaying a dead letter, resolving an ambiguous match) are not in the dashboard: they are ops-API calls for the engineering on-call, so monitoring access can be given widely without granting write power. The brief puts UI out of scope, so this is a deliberate, minimal addition, justified by A9.
 
 **Events published** (the business vocabulary is the topic name):
 `OrganizationLifecycleChanged`, `PersonLifecycleChanged`, `DealWon`, `DealLost`, `PersonIdentified`, `OrganizationsMerged`, `PersonsMerged`.
@@ -181,7 +183,7 @@ Envelope:
 ```json
 { "eventId": "uuid", "type": "OrganizationLifecycleChanged", "schemaVersion": "1.2",
   "subjectId": "urn:cil:org:…", "subjectVersion": 17, "occurredAt": "…",
-  "causationId": "id of the event that caused it",
+  "causationId": "chg_… (opaque id of the inbound change; the audit log maps it to the vendor record)",
   "data": { "from": "Opportunity", "to": "Customer", "reason": "DealWon", "dealId": "urn:cil:deal:…" } }
 ```
 
@@ -257,8 +259,8 @@ The three assumptions the design leans on most, and where it would hurt most if 
 2. **Both vendors support partial updates (A2).** Risky because owner-only write-back and conflict restore rely on changing one field without touching others. Without it every write risks overwriting someone else's edit.
 3. **Email and web domain are good-enough matching keys (A6).** Risky because wrong matches merge different customers, and misses create the duplicates this PBC is meant to fix. Needs a check against real data.
 
-## 10. Code slice (planned, not yet built)
+## 10. Code slice (built)
 
-**Flow chosen: closed-won.** An Opportunity moves to Won in the fake Salesforce adapter, the PBC derives `Customer` for the Organization, writes it to the fake HubSpot adapter, and publishes `OrganizationLifecycleChanged`. Chosen because it exercises the core decisions of this design (PBC-owned derived lifecycle, one-way deal ownership, idempotent writes, retry on 429) with the fewest vendor details I'd have to guess.
+**Flow: closed-won.** An Opportunity moves to Closed Won in Salesforce. The PBC derives `Customer` for the Organization, writes it to the matching HubSpot company, and publishes `OrganizationLifecycleChanged` and `DealWon`. Chosen because it exercises the core decisions of this design (PBC-owned derived lifecycle, one-way deal ownership, idempotent writes, retry on 429) with the fewest vendor details to guess. The slice also covers the HubSpot conflict paths (a manual lifecycle edit is overridden; an Industry edit is rejected by ownership) and the ambiguous match.
 
-**Tests planned:** happy path, duplicate delivery (no second write, no second event), conflict (manual HubSpot lifecycle edit is overridden and audited), HubSpot 429 then success, unknown Salesforce stage maps to `Unmapped`, lossy `evangelist` mapping.
+What was built, stubbed and cut, how to run it, and the test list are in [README.md](README.md).

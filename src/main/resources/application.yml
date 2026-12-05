@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: cil-pbc
+  config:
+    import: classpath:ownership.yml
+  datasource:
+    url: ${CIL_DB_URL:jdbc:postgresql://localhost:5432/cil}
+    username: ${CIL_DB_USER:cil}
+    password: ${CIL_DB_PASSWORD:cil}
+  thymeleaf:
+    cache: false
+
+server:
+  port: ${PORT:8080}
+
+cil:
+  dispatcher:
+    enabled: true
+    poll-interval: 1s
+  retry:
+    max-attempts: 8
+    base-delay: 1s
+    max-delay: 15m
+  # Read-only operator dashboard login (DESIGN.md section 4). Demo credentials, override in any real deployment.
+  ops:
+    guest-username: ${CIL_GUEST_USER:guest}
+    guest-password: ${CIL_GUEST_PASSWORD:guest}
+  salesforce:
+    base-url: ${CIL_SALESFORCE_URL:http://localhost:3001}
+    api-version: v60.0
+    integration-user: 005PBCINTEGRATION
+    timeout: 5s
+    # This company's Opportunity stages onto canonical DealStage. Configured per Salesforce org.
+    stage-map:
+      "[Prospecting]": Discovery
+      "[Qualification]": Qualification
+      "[Needs Analysis]": Qualification
+      "[Proposal/Price Quote]": Proposal
+      "[Negotiation/Review]": Negotiation
+      "[Closed Won]": ClosedWon
+      "[Closed Lost]": ClosedLost
+  hubspot:
+    base-url: ${CIL_HUBSPOT_URL:http://localhost:3002}
+    app-id: "4242"
+    timeout: 5s
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level %logger{24} - %msg%n"

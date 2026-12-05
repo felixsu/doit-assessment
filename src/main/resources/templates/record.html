@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Record history')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+  <h1>Record history</h1>
+  <p class="sub">"Why is this record different in HubSpot?" Every inbound change, decision and outbound write for one organization, oldest first.</p>
+  <form class="search" method="get" th:action="@{/ops/records}">
+    <input name="q" th:value="${q}" placeholder="Canonical id (urn:cil:org:…) or domain (acme.com)" autofocus>
+    <button type="submit">Look up</button>
+  </form>
+
+  <p th:if="${searched and r == null}" class="empty" style="margin-top:16px">No organization found for that id or domain.</p>
+
+  <div th:if="${r != null}">
+    <h2 th:text="${r.organization.displayName}">Acme</h2>
+    <dl class="kv">
+      <dt>Canonical id</dt><dd class="mono" th:text="${r.organization.id.value}"></dd>
+      <dt>Lifecycle stage</dt><dd><strong th:text="${r.organization.lifecycleStage}"></strong> <span class="note">(derived by the PBC)</span></dd>
+      <dt>Has purchased</dt><dd th:text="${r.organization.hasPurchased}"></dd>
+      <dt>Industry</dt><dd th:text="${r.organization.industry}"></dd>
+      <dt>Domain</dt><dd th:text="${r.organization.primaryDomain}"></dd>
+      <dt>Version</dt><dd th:text="${r.organization.version}"></dd>
+      <dt>Extensions</dt><dd class="detail" th:text="${@fmt.json(r.organization.extensions)}"></dd>
+    </dl>
+
+    <h2>Linked vendor records</h2>
+    <table>
+      <thead><tr><th>Role</th><th>System</th><th>Native id</th><th>Linked by</th><th>Values the PBC last wrote there</th></tr></thead>
+      <tbody>
+        <tr th:each="l : ${r.links}">
+          <td th:text="${l.role}"></td><td th:text="${l.system}"></td><td class="mono" th:text="${l.nativeId}"></td>
+          <td th:text="${l.matchRule}"></td><td class="detail" th:text="${@fmt.json(l.lastWritten)}"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Deals</h2>
+    <table>
+      <thead><tr><th>Deal</th><th>Stage</th><th>Outcome</th><th>Extensions</th></tr></thead>
+      <tbody>
+        <tr th:if="${#lists.isEmpty(r.deals)}"><td colspan="4" class="empty">No deals.</td></tr>
+        <tr th:each="d : ${r.deals}">
+          <td class="mono" th:text="${d.id.value}"></td><td th:text="${d.stage}"></td><td th:text="${d.outcome}"></td>
+          <td class="detail" th:text="${@fmt.json(d.extensions)}"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Timeline</h2>
+    <table>
+      <thead><tr><th>#</th><th>When</th><th>Decision</th><th>System</th><th>Native id</th><th>Detail</th><th>Caused by</th></tr></thead>
+      <tbody>
+        <tr th:each="a : ${r.history}">
+          <td class="num" th:text="${a.id}"></td>
+          <td th:text="${@fmt.time(a.at)}"></td>
+          <td><span class="tag" th:classappend="${@fmt.tone(a.action)}" th:text="${a.action}"></span></td>
+          <td th:text="${a.systemRole}"></td>
+          <td class="mono" th:text="${a.nativeId}"></td>
+          <td class="detail" th:text="${@fmt.json(a.detail)}"></td>
+          <td class="mono note" th:text="${a.causationId}"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Events published for this record</h2>
+    <table>
+      <thead><tr><th>Version</th><th>Type</th><th>Event id</th><th>Data</th></tr></thead>
+      <tbody>
+        <tr th:if="${#lists.isEmpty(r.events)}"><td colspan="4" class="empty">None.</td></tr>
+        <tr th:each="e : ${r.events}">
+          <td class="num" th:text="${e.subjectVersion}"></td><td th:text="${e.type}"></td>
+          <td class="mono" th:text="${e.eventId}"></td><td class="detail" th:text="${@fmt.json(e.envelope['data'])}"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
