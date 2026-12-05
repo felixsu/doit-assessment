@@ -93,7 +93,7 @@ In the design, replaying a dead letter is an ops-API call for the on-call engine
 - Merges.
 - Auth beyond one guest account.
 - Rate limiting before calls (the slice only reacts to 429s).
-- Vendor calls inside the inbound transaction: identity lookup calls HubSpot inside it. A failure rolls back cleanly and is redelivered, but at volume this should move out of the transaction.
+- The inbound inbox (DESIGN.md section 6). The slice processes a vendor notification inside the request and answers only after it is committed. A failure rolls back and answers 503 or 500, so the vendor redelivers, and nothing is half-applied. The costs: the vendor waits for the logic, including vendor calls such as the identity lookup in HubSpot; a change that always fails is retried by the vendor until it gives up, not dead-lettered; and dead letters cover outbound writes only.
 
 ## The three riskiest assumptions
 
