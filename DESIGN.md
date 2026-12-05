@@ -234,7 +234,6 @@ Each record has `extensions: { "<namespace>": { ... } }`, for example `extension
   - A new system role, and adapters declare what they accept, since billing is likely read-only.
   - A port for agreements and a new change type.
   - The lifecycle rule: `Customer` from an active Agreement, and `FormerCustomer` set automatically when all agreements end.
-- **Open questions for RevOps:** what a Won Deal means before its Agreement appears in billing, and how billing customers are matched, since billing may key on billing email or tax id rather than web domain.
 
 **What breaks first at 100× volume:**
 1. **Vendor API limits.** Use batch APIs, bulk export for reconciliation, and skip unchanged writes.
