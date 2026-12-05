@@ -104,4 +104,12 @@ These are explained in DESIGN.md section 9.
 
 ## Use of AI tools
 
-I used Claude Code (Anthropic, Claude Opus 5.5) throughout. It reviewed and edited the design with me: it found internal inconsistencies and helped trim the canonical model. It also generated most of the code, the tests and the Mockoon environments from the design and the plan we agreed. I made the decisions on scope, stack, ownership rules and what to cut, and I can explain and defend every part.
+I used Gemini and Claude.
+
+I used Gemini as a discussion partner about the assignment. I asked it to clarify my understanding until I felt I grasped the intent and key points of the assignment.
+
+Then I started on DESIGN.md. I used Claude to write it from my prompts, because I didn't want Claude to present me as an expert in Salesforce and HubSpot: I needed the AI to build it to the requirements. I revised the design several times until it matched what I wanted.
+
+After that, I moved on to the code. Here I used Claude Code in agent mode, so it wrote most of the code for me. I chose Java with Spring Boot because it is the language I'm confident with. To mock the Salesforce and HubSpot endpoints I used Mockoon, because I used it at my previous company.
+
+I asked Claude to make the application run with only Docker Compose, and to add a debugger, so it is easy for me to demo later.
