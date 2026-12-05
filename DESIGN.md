@@ -227,7 +227,14 @@ Each record has `extensions: { "<namespace>": { ... } }`, for example `extension
 
 ## 8. Evolution
 
-**Adding billing:** a third adapter. Its concepts enter the model under business names, for example `Agreement { organizationId, status: Active | Ended, startedAt, endedAt }`, through the minor process. Billing owns `Agreement` and `hasPurchased`. The definition of Customer stays; its evidence improves from "Won Deal" to "active Agreement". Core logic, events and consumers are unchanged.
+**Adding billing:** a third adapter, an extension rather than a rewrite. Its concepts enter the model under business names, for example `Agreement { organizationId, status: Active | Ended, startedAt, endedAt }`, through the minor process. Billing owns `Agreement` and `hasPurchased`. The definition of Customer stays; its evidence improves from "Won Deal" to "active Agreement".
+
+- **Unchanged:** the Salesforce and HubSpot adapters, the public API and existing events (new events such as `AgreementEnded` are additive), and the plumbing keyed by system and native id (cross-reference, ledger, outbox, retries, dead letters, audit, dashboard).
+- **Changes in the core:**
+  - A new system role, and adapters declare what they accept, since billing is likely read-only.
+  - A port for agreements and a new change type.
+  - The lifecycle rule: `Customer` from an active Agreement, and `FormerCustomer` set automatically when all agreements end.
+- **Open questions for RevOps:** what a Won Deal means before its Agreement appears in billing, and how billing customers are matched, since billing may key on billing email or tax id rather than web domain.
 
 **What breaks first at 100× volume:**
 1. **Vendor API limits.** Use batch APIs, bulk export for reconciliation, and skip unchanged writes.
