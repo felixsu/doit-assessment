@@ -33,10 +33,10 @@ public class DashboardController {
     public String record(@RequestParam(name = "q", required = false) String q, Model model) {
         model.addAttribute("q", q);
         model.addAttribute("page", "records");
-        if (q != null && !q.isBlank()) {
-            model.addAttribute("r", ops.history(q.trim()).orElse(null));
-            model.addAttribute("searched", true);
-        }
+        boolean searched = q != null && !q.isBlank();
+        // Always set both: the template evaluates them as booleans, and null cannot be one.
+        model.addAttribute("searched", searched);
+        model.addAttribute("r", searched ? ops.history(q.trim()).orElse(null) : null);
         return "record";
     }
 

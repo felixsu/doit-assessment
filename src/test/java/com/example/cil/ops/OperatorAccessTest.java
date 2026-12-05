@@ -54,6 +54,11 @@ class OperatorAccessTest extends IntegrationTestBase {
         assertThat(record.statusCode()).isEqualTo(200);
         assertThat(record.body()).contains("LIFECYCLE_CHANGED", "WRITE_APPLIED", "hubspot");
         assertThat(send("GET", "/ops/problems", true).statusCode()).isEqualTo(200);
+        // The search page itself, before any query, and a query that finds nothing.
+        assertThat(send("GET", "/ops/records", true).statusCode()).isEqualTo(200);
+        HttpResponse<String> miss = send("GET", "/ops/records?q=unknown.example", true);
+        assertThat(miss.statusCode()).isEqualTo(200);
+        assertThat(miss.body()).contains("No organization found");
         assertThat(send("GET", "/v1/ops/records/acme.com/history", true).statusCode()).isEqualTo(200);
     }
 
