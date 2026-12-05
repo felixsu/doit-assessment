@@ -3,9 +3,7 @@ package com.example.cil.ops.web;
 import com.example.cil.ops.OpsService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import java.security.Principal;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /** Read-only operator dashboard. No action in it changes state. */
@@ -15,11 +13,6 @@ public class DashboardController {
 
     public DashboardController(OpsService ops) {
         this.ops = ops;
-    }
-
-    @ModelAttribute("viewer")
-    public String viewer(Principal principal) {
-        return principal == null ? "" : principal.getName();
     }
 
     @GetMapping("/")

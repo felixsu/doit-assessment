@@ -3,6 +3,7 @@
 # APIs, all in Docker. Then prints where to look and how to log in.
 #
 #   ./run.sh          build and start from a clean state
+#   ./run.sh reset    put the running demo back to its seeded state (same as the Debugger's button)
 #   ./run.sh stop     stop and remove everything
 #   ./run.sh logs     follow the PBC's logs
 #
@@ -25,7 +26,16 @@ case "${1:-up}" in
   up) ;;
   stop | down) docker compose down -v --remove-orphans; exit 0 ;;
   logs) docker compose logs -f app; exit 0 ;;
-  *) echo "Usage: ./run.sh [up|stop|logs]" >&2; exit 2 ;;
+  reset)
+    APP=$(docker compose port app 8080 2>/dev/null || true)
+    [ -n "$APP" ] || die "the demo is not running. Start it with ./run.sh"
+    RESULT=$(curl -s -X POST "http://localhost:${APP##*:}/internal/demo/reset" || true)
+    case "$RESULT" in
+      *'"ok":true'*) echo "Demo reset: PBC tables emptied, fake Salesforce and HubSpot back to their seed data." ;;
+      *) die "reset did not complete: ${RESULT:-no answer from the PBC}" ;;
+    esac
+    exit 0 ;;
+  *) echo "Usage: ./run.sh [up|reset|stop|logs]" >&2; exit 2 ;;
 esac
 
 # Start from a clean state, and free the ports a previous run may hold.
@@ -78,21 +88,17 @@ cat <<EOF
   Customer Identity & Lifecycle PBC is running.
 
   Operator dashboard   $BASE
-  Login                $GUEST_USER / $GUEST_PASSWORD   (read-only)
+  Login                $GUEST_USER / $GUEST_PASSWORD
+  Debugger             $BASE/debug   (trigger Salesforce and HubSpot events, cause an outage, reset)
 
   Canonical API        $BASE/v1/organizations?domain=acme.com
   Fake Salesforce      http://localhost:$CIL_SALESFORCE_PORT
   Fake HubSpot         http://localhost:$CIL_HUBSPOT_PORT/crm/v3/objects/companies/1001
 
-  Try the closed-won flow (a deal is won in Salesforce; HubSpot's company becomes a customer):
+  Try it: in the Debugger, move Acme's opportunity to "Closed Won", then open its record history.
+  The same triggers work from curl; scenarios are listed in README.md.
 
-    curl -X POST $BASE/internal/simulate/salesforce/opportunity-stage \\
-         -H 'Content-Type: application/json' \\
-         -d '{"opportunityId":"006ACME00000001","stageName":"Closed Won"}'
-
-  Then open the dashboard and look up acme.com under "Record history".
-  More scenarios (duplicate, conflict, 429 retry, ambiguous match): README.md
-
+  Start over:       ./run.sh reset   (or "Reset everything" in the Debugger)
   Stop everything:  ./run.sh stop
 
 EOF

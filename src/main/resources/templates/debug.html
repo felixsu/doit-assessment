@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Debugger')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+  <h1>Debugger</h1>
+  <p class="sub">Drive the demo from here: play the people who edit records in Salesforce and HubSpot, break HubSpot, and start over.</p>
+  <div class="banner">
+    <strong>Test tooling, not part of the PBC.</strong> These actions change the fake vendors and the PBC's data.
+    The operator pages stay read-only. The Debugger is switched off with <code>CIL_DEMO_ENABLED=false</code>.
+  </div>
+
+  <div th:if="${result != null}" class="result" th:classappend="${result.ok} ? '' : 'failed'">
+    <strong th:text="${result.title}">Result</strong>
+    <a th:if="${result.recordQuery != null}" th:href="@{/ops/records(q=${result.recordQuery})}" style="margin-left:10px">Open record history →</a>
+    <ul th:if="${!#lists.isEmpty(result.lines)}"><li th:each="l : ${result.lines}" th:text="${l}"></li></ul>
+    <details th:if="${result.payload != null}"><summary class="note">Notification the vendor sent</summary><pre class="mono" th:text="${result.payload}"></pre></details>
+  </div>
+  <div th:each="w : ${warnings}" class="result failed"><strong>Fake vendor unavailable.</strong> <span th:text="${w}"></span></div>
+
+  <div class="cards">
+    <section class="card">
+      <h2>Salesforce: a sales rep changes an Opportunity stage</h2>
+      <p class="sub">Saves the stage in the fake Salesforce, then delivers the Change Data Capture event to the PBC.</p>
+      <form th:action="@{/debug/salesforce}" method="post">
+        <div class="form-row"><label for="opp">Opportunity</label>
+          <select id="opp" name="opportunityId">
+            <option th:each="o : ${opportunities}" th:value="${o.id}" th:text="${o.accountName + ' · ' + o.stageName + ' (' + o.id + ')'}"></option>
+          </select></div>
+        <div class="form-row"><label for="stage">New stage</label>
+          <select id="stage" name="stageName">
+            <option th:each="s : ${salesforceStages}" th:value="${s}" th:text="${s}" th:selected="${s == 'Closed Won'}"></option>
+            <option value="__custom">Custom stage (not in the mapping) …</option>
+          </select></div>
+        <div class="form-row"><label for="custom">Custom stage</label>
+          <input id="custom" type="text" name="customStage" placeholder="e.g. Verbal Commit (used when Custom is chosen)"></div>
+        <div class="form-row"><label for="cw">Closed / Won</label>
+          <select id="cw" name="closedWon">
+            <option value="auto">From the stage name</option>
+            <option value="open">Open</option>
+            <option value="won">Closed and won</option>
+            <option value="lost">Closed and lost</option>
+          </select></div>
+        <div class="actions"><button class="btn primary" type="submit">Save in Salesforce and send change event</button></div>
+      </form>
+      <form th:action="@{/debug/salesforce/redeliver}" method="post" class="actions">
+        <button class="btn" type="submit">Redeliver last event (duplicate)</button>
+      </form>
+      <p class="note">Closed Won on Acme makes its HubSpot company a customer. Initech has two HubSpot matches, so it is parked as ambiguous.</p>
+    </section>
+
+    <section class="card">
+      <h2>HubSpot: a marketer edits a company</h2>
+      <p class="sub">Saves the property in the fake HubSpot, then posts the webhook to the PBC.</p>
+      <form th:action="@{/debug/hubspot}" method="post">
+        <div class="form-row"><label for="co">Company</label>
+          <select id="co" name="companyId">
+            <option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name + ' · ' + c.domain + ' · ' + c.lifecycleStage + ' (' + c.id + ')'}"></option>
+          </select></div>
+        <div class="form-row"><label for="prop">Property</label>
+          <select id="prop" name="property">
+            <option value="lifecyclestage">lifecyclestage (owned by the PBC)</option>
+            <option value="industry">industry (owned by Sales after handover)</option>
+            <option value="name">name (owned by Sales after handover)</option>
+          </select></div>
+        <div class="form-row"><label for="val">New value</label>
+          <input id="val" type="text" name="value" list="hubspot-values" value="lead" required></div>
+        <datalist id="hubspot-values">
+          <option th:each="v : ${hubspotLifecycle}" th:value="${v}"></option>
+          <option th:each="v : ${hubspotIndustry}" th:value="${v}"></option>
+        </datalist>
+        <div class="actions"><button class="btn primary" type="submit">Save in HubSpot and send webhook</button></div>
+      </form>
+      <form th:action="@{/debug/hubspot/redeliver}" method="post" class="actions">
+        <button class="btn" type="submit">Redeliver last webhook (duplicate)</button>
+      </form>
+      <p class="note">The PBC derives lifecycle and restores it; Sales owns industry and name once a deal exists, so those edits are rejected and restored.</p>
+    </section>
+
+    <section class="card">
+      <h2>Faults: HubSpot outage</h2>
+      <p class="sub">Current state:
+        <span th:if="${outage == null}" class="tag muted">unknown</span>
+        <span th:if="${outage == true}" class="tag bad">outage on: writes answer 502</span>
+        <span th:if="${outage == false}" class="tag ok">off</span></p>
+      <form th:action="@{/debug/outage}" method="post" class="actions">
+        <input type="hidden" name="on" th:value="${outage != true}">
+        <button class="btn" type="submit" th:text="${outage == true} ? 'End the outage' : 'Start an outage'">Start an outage</button>
+      </form>
+      <p class="note">During an outage the PBC retries each write with backoff, visible as "retrying" on the Overview, and dead-letters it after 8 attempts (about two minutes). End the outage, then replay it below. The HubSpot trigger above fails too while the outage is on.</p>
+    </section>
+
+    <section class="card">
+      <h2>Reset everything</h2>
+      <p class="sub">Back to the seeded demo: empties every PBC table, restores both fake vendors' records, ends the outage and re-arms HubSpot's one-time 429.</p>
+      <form th:action="@{/debug/reset}" method="post" class="actions">
+        <button class="btn danger" type="submit">Reset everything</button>
+      </form>
+      <p class="note">Same as <code>./run.sh reset</code>.</p>
+    </section>
+  </div>
+
+  <h2>Dead letters waiting for replay</h2>
+  <table>
+    <thead><tr><th>#</th><th>Created</th><th>Record</th><th>Target</th><th>Attempts</th><th>Error</th><th></th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(deadLetters)}"><td colspan="7" class="empty">None.</td></tr>
+      <tr th:each="d : ${deadLetters}">
+        <td class="num" th:text="${d.id}"></td>
+        <td th:text="${@fmt.time(d.createdAt)}"></td>
+        <td class="mono"><a th:href="@{/ops/records(q=${d.subjectId})}" th:text="${d.subjectId}"></a></td>
+        <td th:text="${d.targetRole}"></td>
+        <td class="num" th:text="${d.attempts}"></td>
+        <td class="detail" th:text="${d.error}"></td>
+        <td><form th:action="@{/debug/dead-letters/{id}/replay(id=${d.id})}" method="post"><button class="btn" type="submit">Replay</button></form></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

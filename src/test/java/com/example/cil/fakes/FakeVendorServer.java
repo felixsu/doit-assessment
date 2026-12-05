@@ -29,6 +29,8 @@ public abstract class FakeVendorServer implements AutoCloseable {
     private final List<RecordedRequest> requests = Collections.synchronizedList(new ArrayList<>());
     private final Deque<Failure> oneShot = new ArrayDeque<>();
     private volatile Failure persistent;
+    private static final ThreadLocal<Boolean> SIMULATED_UI = ThreadLocal.withInitial(() -> false);
+    private final java.util.concurrent.atomic.AtomicInteger purges = new java.util.concurrent.atomic.AtomicInteger();
 
     public record RecordedRequest(String method, String path, String query, String body) {
     }
@@ -73,6 +75,7 @@ public abstract class FakeVendorServer implements AutoCloseable {
         oneShot.clear();
         persistent = null;
         requests.clear();
+        purges.set(0);
         clearState();
     }
 
@@ -84,7 +87,21 @@ public abstract class FakeVendorServer implements AutoCloseable {
         }
     }
 
+    /** How many times the Mockoon admin reset ({@code POST /mockoon-admin/state/purge}) was called. */
+    public int purges() {
+        return purges.get();
+    }
+
+    /** True while handling a request the demo marked as a person's edit in the vendor's UI. */
+    protected boolean simulatedUi() {
+        return SIMULATED_UI.get();
+    }
+
     protected abstract void clearState();
+
+    /** Mockoon's reset puts the seed data back; the fakes have no seed, so by default nothing changes. */
+    protected void onPurge() {
+    }
 
     protected abstract Response route(String method, String path, Map<String, String> query, String body);
 
@@ -96,6 +113,13 @@ public abstract class FakeVendorServer implements AutoCloseable {
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             requests.add(new RecordedRequest(method, path, rawQuery, body));
 
+            if (method.equals("POST") && path.equals("/mockoon-admin/state/purge")) {
+                purges.incrementAndGet();
+                stopFailing();
+                onPurge();
+                send(ex, 200, "{\"response\":\"Server has been reset to its initial state\"}");
+                return;
+            }
             Failure failure = takeFailure(method);
             if (failure != null) {
                 if (failure.delay() != null) {
@@ -105,6 +129,7 @@ public abstract class FakeVendorServer implements AutoCloseable {
                 send(ex, failure.status(), failure.body());
                 return;
             }
+            SIMULATED_UI.set(ex.getRequestHeaders().containsKey("X-Simulated-UI"));
             Response r = route(method, path, parseQuery(rawQuery), body);
             send(ex, r.status(), r.body() == null ? null
                     : r.body() instanceof String s ? s : json.writeValueAsString(r.body()));

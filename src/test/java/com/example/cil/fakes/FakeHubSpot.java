@@ -21,6 +21,8 @@ public class FakeHubSpot extends FakeVendorServer {
             "salesqualifiedlead", "opportunity", "customer", "evangelist", "other");
 
     private final Map<String, Map<String, String>> companies = new ConcurrentHashMap<>();
+    /** Mockoon global variable {@code hubspotOutage}: while "on", every write answers 502. */
+    private volatile String outage;
 
     /** HubSpot's burst limit response. HubSpot does not always send Retry-After, so it is optional. */
     public static Failure rateLimited(String method, Integer retryAfterSeconds) {
@@ -59,10 +61,35 @@ public class FakeHubSpot extends FakeVendorServer {
     @Override
     protected void clearState() {
         companies.clear();
+        outage = null;
+    }
+
+    @Override
+    protected void onPurge() {
+        outage = null;
     }
 
     @Override
     protected Response route(String method, String path, Map<String, String> query, String body) {
+        if (path.equals("/mockoon-admin/global-vars") && method.equals("POST")) {
+            JsonNode v = json.readTree(body);
+            if ("hubspotOutage".equals(v.path("key").asString())) {
+                outage = v.path("value").asString();
+            }
+            return new Response(200, Map.of("message", "set"));
+        }
+        if (path.equals("/mockoon-admin/global-vars/hubspotOutage") && method.equals("GET")) {
+            return outage == null ? new Response(404, Map.of("message", "Global variable not found"))
+                    : new Response(200, Map.of("key", "hubspotOutage", "value", outage));
+        }
+        if (path.equals(COMPANIES) && method.equals("GET")) {
+            List<Map<String, Object>> results = new ArrayList<>();
+            companies.forEach((id, props) -> results.add(view(id, props)));
+            return new Response(200, Map.of("results", results));
+        }
+        if ("on".equals(outage) && method.equals("PATCH")) {
+            return new Response(502, "{\"status\":\"error\",\"message\":\"Bad Gateway\"}");
+        }
         if (path.equals(COMPANIES + "/search") && method.equals("POST")) {
             JsonNode filter = json.readTree(body).path("filterGroups").path(0).path("filters").path(0);
             String value = filter.path("value").asString();
@@ -92,7 +119,8 @@ public class FakeHubSpot extends FakeVendorServer {
     private Response patch(String id, Map<String, String> props, JsonNode changes) {
         String target = changes.path("lifecyclestage").isMissingNode() ? null : changes.path("lifecyclestage").asString();
         String current = props.get("lifecyclestage");
-        if (target != null && !target.isEmpty() && current != null && !current.isEmpty()
+        // HubSpot enforces the forward-only rule on API writes; a person in the UI can move it back.
+        if (!simulatedUi() && target != null && !target.isEmpty() && current != null && !current.isEmpty()
                 && ORDER.indexOf(target) >= 0 && ORDER.indexOf(target) < ORDER.indexOf(current)) {
             return new Response(400, "{\"status\":\"error\",\"category\":\"VALIDATION_ERROR\",\"message\":"
                     + "\"lifecyclestage cannot be set backwards from " + current + " to " + target + "\"}");

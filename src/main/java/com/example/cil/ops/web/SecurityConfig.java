@@ -17,6 +17,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>Operator dashboard and ops JSON: GET only, one read-only {@code guest} account (role VIEWER).</li>
  *   <li>Canonical read API: open (consumer authentication is out of scope).</li>
  *   <li>Internal triggers and the vendor webhook endpoint: open, demo only.</li>
+ *   <li>Debugger page ({@code cil.demo.enabled}): the guest also holds role DEMO and may use it,
+ *       with CSRF protection. It is test tooling, kept apart from the operator view.</li>
  *   <li>Everything else, including any non-GET request to the dashboard, is denied.</li>
  * </ul>
  */
@@ -30,6 +32,7 @@ public class SecurityConfig {
                         .requestMatchers("/internal/**", "/adapters/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v1/organizations", "/v1/organizations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/ops/**", "/v1/ops/**").hasRole("VIEWER")
+                        .requestMatchers("/debug", "/debug/**").hasRole("DEMO")
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
                 .formLogin(form -> form.defaultSuccessUrl("/", true).permitAll())
@@ -41,10 +44,12 @@ public class SecurityConfig {
 
     @Bean
     UserDetailsService users(@Value("${cil.ops.guest-username}") String username,
-                             @Value("${cil.ops.guest-password}") String password) {
+                             @Value("${cil.ops.guest-password}") String password,
+                             @Value("${cil.demo.enabled:true}") boolean demoEnabled) {
+        String[] roles = demoEnabled ? new String[] {"VIEWER", "DEMO"} : new String[] {"VIEWER"};
         return new InMemoryUserDetailsManager(User.withUsername(username)
                 .password("{noop}" + password)
-                .roles("VIEWER")
+                .roles(roles)
                 .build());
     }
 }

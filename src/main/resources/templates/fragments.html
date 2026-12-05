@@ -38,6 +38,23 @@
     .empty { color:var(--muted); font-style:italic; }
     .note { color:var(--muted); font-size:12px; }
     a { color:var(--accent); }
+    header nav a.debug-link { color:var(--warn); }
+    .banner { border:1px solid var(--warn); background:#fff8c5; border-radius:8px; padding:10px 14px; margin:0 0 16px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px; }
+    .card { border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+    .card h2 { margin:0 0 4px; }
+    .card p.sub { margin-bottom:10px; }
+    .form-row { display:grid; grid-template-columns:110px 1fr; gap:8px; align-items:center; margin-bottom:8px; }
+    .form-row label { color:var(--muted); }
+    select, input[type=text] { width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .btn { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--bg); cursor:pointer; font-size:13px; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .btn.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+    .result { border:1px solid var(--line); border-left:4px solid var(--ok); border-radius:6px; padding:10px 14px; margin:0 0 16px; }
+    .result.failed { border-left-color:var(--bad); }
+    .result ul { margin:6px 0 0; padding-left:18px; }
+    .result pre { margin:8px 0 0; max-height:220px; overflow:auto; background:var(--bg); padding:8px; border-radius:6px; }
   </style>
 </head>
 <body>
@@ -47,9 +64,10 @@
     <a th:href="@{/}" th:classappend="${page == 'overview'} ? 'on'">Overview</a>
     <a th:href="@{/ops/records}" th:classappend="${page == 'records'} ? 'on'">Record history</a>
     <a th:href="@{/ops/problems}" th:classappend="${page == 'problems'} ? 'on'">Problems</a>
+    <a th:if="${demoEnabled}" th:href="@{/debug}" class="debug-link" th:classappend="${page == 'debug'} ? 'on'">Debugger</a>
   </nav>
   <div class="who">
-    <span>read-only · <span th:text="${viewer}">guest</span></span>
+    <span th:text="${page == 'debug' ? 'test tooling' : 'read-only'} + ' · ' + ${viewer}">read-only · guest</span>
     <form th:action="@{/logout}" method="post"><button type="submit">Sign out</button></form>
   </div>
 </header>

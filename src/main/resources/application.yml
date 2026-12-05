@@ -25,6 +25,11 @@ cil:
   ops:
     guest-username: ${CIL_GUEST_USER:guest}
     guest-password: ${CIL_GUEST_PASSWORD:guest}
+  # Demo and test tooling (Debugger page, /internal/simulate triggers, reset). Not part of the PBC.
+  demo:
+    enabled: ${CIL_DEMO_ENABLED:true}
+    # Bearer token for the Mockoon admin API (reset, outage switch); matches docker-compose.yml.
+    mockoon-admin-token: ${CIL_MOCKOON_ADMIN_TOKEN:demo-admin-token}
   salesforce:
     base-url: ${CIL_SALESFORCE_URL:http://localhost:3001}
     api-version: v60.0

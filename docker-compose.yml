@@ -20,6 +20,8 @@ services:
       CIL_HUBSPOT_URL: http://mockoon-hubspot:3002
       CIL_GUEST_USER: ${CIL_GUEST_USER:-guest}
       CIL_GUEST_PASSWORD: ${CIL_GUEST_PASSWORD:-guest}
+      CIL_DEMO_ENABLED: ${CIL_DEMO_ENABLED:-true}
+      CIL_MOCKOON_ADMIN_TOKEN: ${CIL_MOCKOON_ADMIN_TOKEN:-demo-admin-token}
     ports:
       - "${CIL_PORT:-8080}:8080"
 
@@ -40,6 +42,9 @@ services:
   mockoon-salesforce:
     image: mockoon/cli:9.11.0
     command: ["--data", "/data/salesforce.json", "--port", "3001"]
+    environment:
+      # Admin API (state reset, outage toggle) used by the demo debugger.
+      MOCKOON_ADMIN_API_TOKEN: ${CIL_MOCKOON_ADMIN_TOKEN:-demo-admin-token}
     volumes:
       - ./mockoon:/data:ro
     ports:
@@ -49,6 +54,9 @@ services:
   mockoon-hubspot:
     image: mockoon/cli:9.11.0
     command: ["--data", "/data/hubspot.json", "--port", "3002"]
+    environment:
+      # Admin API (state reset, outage toggle) used by the demo debugger.
+      MOCKOON_ADMIN_API_TOKEN: ${CIL_MOCKOON_ADMIN_TOKEN:-demo-admin-token}
     volumes:
       - ./mockoon:/data:ro
     ports:

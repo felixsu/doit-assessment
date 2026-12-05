@@ -9,6 +9,37 @@
   "folders": [],
   "routes": [
     {
+      "uuid": "647815fe-e3c3-4d78-8b44-3a48b4d7c352",
+      "type": "http",
+      "documentation": "List companies (CRM v3). Used by the demo debugger's dropdown.",
+      "method": "get",
+      "endpoint": "crm/v3/objects/companies",
+      "responses": [
+        {
+          "uuid": "b0d1ae1b-ef7e-40cc-90a8-aa9b3b083859",
+          "body": "{\"results\": {{{stringify (jmesPath (dataRaw 'companies') 'values(@)')}}} }",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "All companies",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
       "uuid": "fdf6eb23-6b17-4961-be20-ce7df4299a50",
       "type": "http",
       "documentation": "Read one company (CRM v3).",
@@ -69,10 +100,37 @@
     {
       "uuid": "811c81ce-9f36-4f51-8a03-1db279d9a9b8",
       "type": "http",
-      "documentation": "Partial update: merges the properties sent into the company. The first call after startup (unless sent by the demo's simulated UI) answers 429 with Retry-After, to show the PBC's retry.",
+      "documentation": "Partial update: merges the properties sent into the company. The first call after startup (unless sent by the demo's simulated UI) answers 429 with Retry-After, to show the PBC's retry. While the global variable hubspotOutage is 'on', every write answers 502.",
       "method": "patch",
       "endpoint": "crm/v3/objects/companies/:id",
       "responses": [
+        {
+          "uuid": "3072ba17-ea2b-4239-a883-db13aa6b1199",
+          "body": "{\"status\":\"error\",\"message\":\"Bad Gateway\"}",
+          "latency": 0,
+          "statusCode": 502,
+          "label": "Outage (global variable hubspotOutage=on, set by the demo debugger)",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "global_var",
+              "modifier": "hubspotOutage",
+              "value": "on",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
         {
           "uuid": "030218b3-0894-4b00-b365-38319f82e53a",
           "body": "{\"status\":\"error\",\"message\":\"You have reached your secondly limit.\",\"errorType\":\"RATE_LIMIT\",\"policyName\":\"SECONDLY\"}",
@@ -204,6 +262,10 @@
     }
   ],
   "rootChildren": [
+    {
+      "type": "route",
+      "uuid": "647815fe-e3c3-4d78-8b44-3a48b4d7c352"
+    },
     {
       "type": "route",
       "uuid": "fdf6eb23-6b17-4961-be20-ce7df4299a50"

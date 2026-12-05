@@ -10,7 +10,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.core.type.TypeReference;
 
-/** Fake Salesforce REST API: Accounts and Opportunities, SOQL LIKE on Website, partial PATCH. */
+/**
+ * Fake Salesforce REST API: Accounts and Opportunities, SOQL (LIKE on Website, or every record of the
+ * object in FROM), partial PATCH, and the Mockoon admin reset the demo uses.
+ */
 public class FakeSalesforce extends FakeVendorServer {
     private static final String PREFIX = "/services/data/v60.0";
     private static final Pattern SOBJECT = Pattern.compile(PREFIX + "/sobjects/(Account|Opportunity)/([^/]+)");
@@ -88,9 +91,14 @@ public class FakeSalesforce extends FakeVendorServer {
             };
         }
         if (path.equals(PREFIX + "/query") && method.equals("GET")) {
-            Matcher like = LIKE.matcher(query.getOrDefault("q", ""));
+            String soql = query.getOrDefault("q", "");
+            Matcher like = LIKE.matcher(soql);
             List<Map<String, Object>> records = new ArrayList<>();
-            if (like.find()) {
+            if (soql.contains("FROM Opportunity")) {
+                records.addAll(opportunities.values());
+            } else if (soql.contains("FROM Account") && !like.find(0)) {
+                records.addAll(accounts.values());
+            } else if (like.find(0)) {
                 String needle = like.group(1).toLowerCase();
                 accounts.values().stream()
                         .filter(a -> a.get("Website") != null

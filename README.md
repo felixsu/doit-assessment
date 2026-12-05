@@ -4,10 +4,11 @@ This repo holds the design ([DESIGN.md](DESIGN.md) and [DESIGN_ASSUMPTIONS.md](D
 
 ## Run it
 
-**One command, Docker only.** This starts the PBC, Postgres and the fake Salesforce and HubSpot APIs (on Mockoon), waits until the PBC answers, then prints the dashboard URL, the login and a first command to try:
+**One command, Docker only.** This starts the PBC, Postgres and the fake Salesforce and HubSpot APIs (on Mockoon), waits until the PBC answers, then prints the dashboard URL and the login:
 
 ```bash
 ./run.sh          # build and start from a clean state (first run takes a few minutes)
+./run.sh reset    # back to the seeded demo without restarting
 ./run.sh logs     # follow the PBC's logs
 ./run.sh stop     # stop and remove everything
 ```
@@ -17,11 +18,19 @@ Defaults are the PBC on `:8080`, Salesforce on `:3001` and HubSpot on `:3002`. I
 **Tests and local development** need Java 21 and Maven:
 
 ```bash
-mvn test                                                      # 69 tests, under a minute; Testcontainers starts Postgres
+mvn test                                                      # 78 tests, under a minute; Testcontainers starts Postgres
 docker compose up -d postgres mockoon-salesforce mockoon-hubspot && mvn spring-boot:run   # PBC outside Docker
 ```
 
-Internal triggers simulate a person editing a record in the vendor's UI, followed by the vendor's change event. If `run.sh` chose other ports, use those:
+**Debugger** (`/debug`, same login). This is test tooling, not part of the PBC. It lets you:
+- play a sales rep changing an Opportunity stage in Salesforce, or a marketer editing a HubSpot company; each sends the vendor's change notification to the PBC, and the page shows what the PBC decided
+- redeliver the last notification, to see duplicates ignored
+- start or end a HubSpot outage (every write answers 502), then replay the dead letters it causes
+- **Reset everything**: empty the PBC's tables and put both fake vendors back to their seed data
+
+It is switched off, together with the curl triggers below, by `CIL_DEMO_ENABLED=false`.
+
+The same triggers work from curl. Each simulates a person editing a record in the vendor's UI, followed by the vendor's change event. If `run.sh` chose other ports, use those:
 
 ```bash
 B=localhost:8080; H='Content-Type: application/json'
@@ -38,14 +47,17 @@ curl -XPOST $B/internal/simulate/hubspot/company-edit -H "$H" -d '{"companyId":"
 curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"opportunityId":"006INITECH00001","stageName":"Closed Won"}'
 # 6. Unknown stage: maps to Unmapped, outcome taken from the flags, mapping gap audited
 curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"opportunityId":"006GLOBEX000001","stageName":"Verbal Commit","isClosed":false,"isWon":false}'
+# 7. Outage: HubSpot writes answer 502 until switched off; reset puts everything back
+curl -XPOST "$B/internal/demo/hubspot-outage?on=true"
+curl -XPOST $B/internal/demo/reset
 ```
 
-**Operator dashboard:** open the URL `run.sh` printed (default `http://localhost:8080`) and log in as `guest` / `guest`. It is read-only, with three pages:
+**Operator dashboard:** open the URL `run.sh` printed (default `http://localhost:8080`) and log in as `guest` / `guest`. Its three operator pages are read-only:
 - **Overview:** health counts.
 - **Record history:** look up by domain or id to answer "why is this record different in HubSpot?"
 - **Problems:** dead letters, ambiguous matches and rejected edits.
 
-Replaying a dead letter is an ops-API call for the on-call engineer, not a dashboard action: `POST /internal/ops/dead-letters/{id}/replay`. The consumer API is `GET /v1/organizations/{id}` and `GET /v1/organizations?domain=acme.com`. It returns the canonical model only.
+In the design, replaying a dead letter is an ops-API call for the on-call engineer, not a dashboard action (the Debugger's Replay button is demo convenience): `POST /internal/ops/dead-letters/{id}/replay`. The consumer API is `GET /v1/organizations/{id}` and `GET /v1/organizations?domain=acme.com`. It returns the canonical model only.
 
 ## What I built
 
@@ -65,7 +77,7 @@ Replaying a dead letter is an ops-API call for the on-call engineer, not a dashb
 - **Error classification:** against in-process fake vendor HTTP servers.
 - **Schema drift.**
 - **Architecture:** the core never imports an adapter.
-- **End to end on real Postgres:** happy path, duplicate delivery, stale event, echo guard, conflict, ownership rejection, 429 then success, outage leading to dead letter and replay, inbound rollback, ambiguous match, and guest access.
+- **End to end on real Postgres:** happy path, duplicate delivery, stale event, echo guard, conflict, ownership rejection, 429 then success, outage leading to dead letter and replay, inbound rollback, ambiguous match, guest access, and the Debugger's form actions (with CSRF) and reset.
 
 **Stubbed:**
 - **Vendors:** faked with Mockoon for the demo and in-process HTTP fakes for tests.

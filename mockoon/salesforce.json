@@ -189,16 +189,16 @@
     {
       "uuid": "ba8c2988-08d3-4b5e-a5fe-14c53be0ddd2",
       "type": "http",
-      "documentation": "SOQL query. Not used by the closed-won slice; returns no records.",
+      "documentation": "SOQL query. Returns every record of the object named in FROM (Opportunity or Account); WHERE is ignored, so callers compare keys themselves (the adapter does).",
       "method": "get",
       "endpoint": "services/data/v60.0/query",
       "responses": [
         {
-          "uuid": "6dfa5c2d-c36c-42d2-9bab-b75b1785450b",
-          "body": "{\"totalSize\":0,\"done\":true,\"records\":[]}",
+          "uuid": "d664b77d-26d1-4894-918e-7e6c172fc779",
+          "body": "{{#if (includes (queryParam 'q') 'FROM Opportunity')}}{{setVar 'recs' (jmesPath (dataRaw 'opportunities') 'values(@)')}}{\"totalSize\": {{len @recs}}, \"done\": true, \"records\": {{{stringify @recs}}} }{{else}}{{#if (includes (queryParam 'q') 'FROM Account')}}{{setVar 'recs' (jmesPath (dataRaw 'accounts') 'values(@)')}}{\"totalSize\": {{len @recs}}, \"done\": true, \"records\": {{{stringify @recs}}} }{{else}}{\"totalSize\": 0, \"done\": true, \"records\": []}{{/if}}{{/if}}",
           "latency": 0,
           "statusCode": 200,
-          "label": "",
+          "label": "Records",
           "headers": [],
           "bodyType": "INLINE",
           "filePath": "",
