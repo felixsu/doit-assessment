@@ -19,7 +19,7 @@ import java.time.Duration;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.random.RandomGenerator;
+import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -45,7 +45,6 @@ public class OutboxDispatcher {
     private final RetryPolicy retryPolicy;
     private final TransactionTemplate tx;
     private final Clock clock;
-    private final RandomGenerator random = RandomGenerator.getDefault();
 
     public OutboxDispatcher(OutboxStore outbox, EventStore events, DeadLetterStore deadLetters, XrefStore xref,
                             SyncStateStore syncState, AuditLog audit, AdapterRegistry adapters,
@@ -123,7 +122,7 @@ public class OutboxDispatcher {
             deadLetter(m, attempt, error + " (gave up after " + attempt + " attempts)");
             return;
         }
-        Duration delay = retryPolicy.nextDelay(attempt, retryAfter, random);
+        Duration delay = retryPolicy.nextDelay(attempt, retryAfter, ThreadLocalRandom.current());
         outbox.scheduleRetry(m.id(), attempt, clock.instant().plus(delay), error);
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("attempt", attempt);

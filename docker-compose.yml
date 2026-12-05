@@ -1,6 +1,28 @@
-# Local dependencies for the demo: the PBC's database and fake vendor APIs.
-# Run the PBC itself with `mvn spring-boot:run` (see README).
+# The whole demo in one command: the PBC, its database and the fake vendor APIs.
+#   ./run.sh                    builds and starts everything, then prints the URL and login
+#   docker compose up -d --build   the same without the helper
+# Host ports can be changed with CIL_PORT, CIL_DB_PORT, CIL_SALESFORCE_PORT and CIL_HUBSPOT_PORT.
 services:
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mockoon-salesforce:
+        condition: service_started
+      mockoon-hubspot:
+        condition: service_started
+    environment:
+      CIL_DB_URL: jdbc:postgresql://postgres:5432/cil
+      CIL_DB_USER: cil
+      CIL_DB_PASSWORD: cil
+      CIL_SALESFORCE_URL: http://mockoon-salesforce:3001
+      CIL_HUBSPOT_URL: http://mockoon-hubspot:3002
+      CIL_GUEST_USER: ${CIL_GUEST_USER:-guest}
+      CIL_GUEST_PASSWORD: ${CIL_GUEST_PASSWORD:-guest}
+    ports:
+      - "${CIL_PORT:-8080}:8080"
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -8,11 +30,11 @@ services:
       POSTGRES_USER: cil
       POSTGRES_PASSWORD: cil
     ports:
-      - "5432:5432"
+      - "${CIL_DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cil -d cil"]
       interval: 2s
-      retries: 20
+      retries: 30
 
   # Fake Salesforce REST API (Accounts, Opportunities). Seed data and routes: mockoon/salesforce.json
   mockoon-salesforce:
@@ -21,7 +43,7 @@ services:
     volumes:
       - ./mockoon:/data:ro
     ports:
-      - "3001:3001"
+      - "${CIL_SALESFORCE_PORT:-3001}:3001"
 
   # Fake HubSpot CRM v3 companies API. The first PBC write after startup answers 429 + Retry-After.
   mockoon-hubspot:
@@ -30,4 +52,4 @@ services:
     volumes:
       - ./mockoon:/data:ro
     ports:
-      - "3002:3002"
+      - "${CIL_HUBSPOT_PORT:-3002}:3002"

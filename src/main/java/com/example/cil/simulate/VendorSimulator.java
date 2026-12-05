@@ -11,8 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.random.RandomGenerator;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -109,7 +109,7 @@ public class VendorSimulator {
                 .body(Map.of("properties", Map.of(req.property(), req.value())))
                 .retrieve().toBodilessEntity());
         Map<String, Object> event = new LinkedHashMap<>();
-        event.put("eventId", RandomGenerator.getDefault().nextLong(1, Long.MAX_VALUE));
+        event.put("eventId", ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE));
         event.put("subscriptionId", 1001);
         event.put("portalId", 777);
         event.put("occurredAt", clock.millis());

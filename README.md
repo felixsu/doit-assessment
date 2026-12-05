@@ -4,15 +4,24 @@ This repo holds the design ([DESIGN.md](DESIGN.md) and [DESIGN_ASSUMPTIONS.md](D
 
 ## Run it
 
-You need Java 21, Maven and a running Docker.
+**One command, Docker only.** This starts the PBC, Postgres and the fake Salesforce and HubSpot APIs (on Mockoon), waits until the PBC answers, then prints the dashboard URL, the login and a first command to try:
 
 ```bash
-mvn test                      # 69 tests, under a minute; Testcontainers starts Postgres (first run pulls the image)
-docker compose up -d          # Postgres plus fake Salesforce (:3001) and HubSpot (:3002) on Mockoon
-mvn spring-boot:run           # the PBC on :8080 (use PORT=8088 mvn spring-boot:run if 8080 is busy)
+./run.sh          # build and start from a clean state (first run takes a few minutes)
+./run.sh logs     # follow the PBC's logs
+./run.sh stop     # stop and remove everything
 ```
 
-Internal triggers simulate a person editing a record in the vendor's UI, followed by the vendor's change event:
+Defaults are the PBC on `:8080`, Salesforce on `:3001` and HubSpot on `:3002`. If a port is busy, `run.sh` takes the next free one and prints what it chose. To pin ports, set `CIL_PORT`, `CIL_SALESFORCE_PORT` or `CIL_HUBSPOT_PORT`. Running `docker compose up -d --build` does the same as `run.sh` without the helper.
+
+**Tests and local development** need Java 21 and Maven:
+
+```bash
+mvn test                                                      # 69 tests, under a minute; Testcontainers starts Postgres
+docker compose up -d postgres mockoon-salesforce mockoon-hubspot && mvn spring-boot:run   # PBC outside Docker
+```
+
+Internal triggers simulate a person editing a record in the vendor's UI, followed by the vendor's change event. If `run.sh` chose other ports, use those:
 
 ```bash
 B=localhost:8080; H='Content-Type: application/json'
@@ -31,7 +40,7 @@ curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"oppo
 curl -XPOST $B/internal/simulate/salesforce/opportunity-stage -H "$H" -d '{"opportunityId":"006GLOBEX000001","stageName":"Verbal Commit","isClosed":false,"isWon":false}'
 ```
 
-**Operator dashboard:** open `http://localhost:8080` and log in as `guest` / `guest`. It is read-only, with three pages:
+**Operator dashboard:** open the URL `run.sh` printed (default `http://localhost:8080`) and log in as `guest` / `guest`. It is read-only, with three pages:
 - **Overview:** health counts.
 - **Record history:** look up by domain or id to answer "why is this record different in HubSpot?"
 - **Problems:** dead letters, ambiguous matches and rejected edits.
